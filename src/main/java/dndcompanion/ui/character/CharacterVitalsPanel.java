@@ -146,7 +146,8 @@ final class CharacterVitalsPanel extends JPanel {
                 session.automaticHp()
                         ? "Calculated from level, Constitution and HP bonuses"
                         : "Manual maximum for rolled HP or a table override");
-        hpCalculation.setText(
+        CharacterSheetComponents.text(
+                hpCalculation,
                 (session.automaticHp() ? "Calculated: " : "Fixed-value reference: ")
                         + session.hpCalculation().explanation()
                         + " = "

@@ -142,7 +142,7 @@ public final class FeatEffects {
                                     name,
                                     "spells",
                                     "Prepared rituals",
-                                    2 + (level - 1) / 4,
+                                    ClassRules.proficiency(level),
                                     List.of(
                                             "Alarm",
                                             "Comprehend Languages",

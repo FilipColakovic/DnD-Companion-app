@@ -4,14 +4,12 @@ import static dndcompanion.ui.character.CharacterSheetComponents.card;
 import static dndcompanion.ui.character.CharacterSheetComponents.labelled;
 import static dndcompanion.ui.character.CharacterSheetComponents.text;
 
-import dndcompanion.application.CharacterController;
 import dndcompanion.domain.character.CharacterSheet;
 import dndcompanion.domain.character.CharacterSheet.Note;
 import dndcompanion.domain.character.CharacterState;
 import dndcompanion.domain.character.EquipmentRules;
+import dndcompanion.domain.character.LanguageRules;
 import dndcompanion.domain.character.PlaySession;
-import dndcompanion.domain.character.SorcererRules;
-import dndcompanion.ui.GrimoirePanel;
 import dndcompanion.ui.common.AppStyle;
 
 import java.awt.BorderLayout;
@@ -27,11 +25,10 @@ import javax.swing.JTextArea;
 
 final class CharacterTrainingPanel extends JPanel {
     private final PlaySession session;
-    private final CharacterController editor;
-    private final GrimoirePanel workspace;
     private final Map<String, JComboBox<String>> equipment = new HashMap<>();
     private final javax.swing.JLabel equipmentSummary = AppStyle.label("", 12, false);
     private final JTextArea languages = new JTextArea(2, 16),
+            knownLanguages = FeatComponents.text("", 12),
             training = new JTextArea(3, 16),
             grantedTools = FeatComponents.text("", 12);
 
@@ -39,8 +36,6 @@ final class CharacterTrainingPanel extends JPanel {
         super(new BorderLayout());
         setOpaque(false);
         session = bindings.session;
-        editor = bindings.editor;
-        workspace = bindings.workspace;
         JPanel gear = card("TRAINING & GEAR");
         for (var choice : EquipmentRules.choices()) {
             JComboBox<String> selector = new JComboBox<>(choice.options().toArray(String[]::new));
@@ -69,7 +64,9 @@ final class CharacterTrainingPanel extends JPanel {
         languages.setLineWrap(true);
         languages.setWrapStyleWord(true);
         training.getAccessibleContext().setAccessibleName("Training and equipment notes");
-        languages.getAccessibleContext().setAccessibleName("Languages and tools");
+        languages.getAccessibleContext().setAccessibleName("Additional languages and notes");
+        knownLanguages.setName("known-character-languages");
+        knownLanguages.getAccessibleContext().setAccessibleName("Known languages");
         bindings.bindText(
                 training,
                 value -> session.setSheet(session.sheet().withNote(Note.TRAINING, value)));
@@ -83,21 +80,15 @@ final class CharacterTrainingPanel extends JPanel {
         FeatComponents.row(gear, labelled("WEAPON / ARMOR TRAINING & EQUIPMENT", trainingInput));
         grantedTools.getAccessibleContext().setAccessibleName("Granted tool proficiencies");
         FeatComponents.row(gear, grantedTools);
-        FeatComponents.row(gear, labelled("LANGUAGES & TOOLS", languageInput));
+        FeatComponents.row(gear, labelled("LANGUAGES", knownLanguages));
+        FeatComponents.row(gear, labelled("ADDITIONAL LANGUAGES & NOTES", languageInput));
         add(gear);
     }
 
-    void refresh(
-            CharacterState state,
-            CharacterSheet sheet,
-            SorcererRules.Stats stats,
-            boolean restored) {
-        text(
-                training,
-                !session.sorcerer() && !sheet.values().containsKey("note.TRAINING")
-                        ? "Simple and martial weapons; all armor and shields"
-                        : sheet.note(Note.TRAINING));
-        text(languages, sheet.note(Note.LANGUAGES));
+    void refresh(CharacterState state, CharacterSheet sheet) {
+        text(training, session.trainingNotes());
+        text(languages, LanguageRules.notes(sheet));
+        text(knownLanguages, String.join(", ", session.languages()));
         equipment.forEach(
                 (id, selector) ->
                         selector.setSelectedItem(
@@ -128,7 +119,8 @@ final class CharacterTrainingPanel extends JPanel {
                             + sheet.note(Note.CRAFTED_ITEM)
                             + " (expires at next Long Rest)");
         List<String> tools = session.grantedTools();
-        grantedTools.setText(
+        text(
+                grantedTools,
                 "Granted tools: "
                         + String.join(", ", tools)
                         + "\n"

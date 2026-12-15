@@ -18,7 +18,16 @@ public interface CharacterRepository {
             Instant updated,
             Instant lastPlayed) {}
 
-    record Preferences(boolean dark, int textSize) {
+    record Preferences(int textSize) {
+        public Preferences(boolean ignoredDark, int textSize) {
+            this(textSize);
+        }
+
+        /** Compatibility accessor for callers using the retired theme preference. */
+        public boolean dark() {
+            return false;
+        }
+
         public Preferences {
             if (textSize < 12 || textSize > 18)
                 throw new IllegalArgumentException("Text size must be 12–18.");

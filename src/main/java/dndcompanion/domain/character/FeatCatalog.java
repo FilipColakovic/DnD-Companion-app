@@ -49,10 +49,6 @@ public final class FeatCatalog {
                     .contains(name);
         }
 
-        public String requirements(int level, int charisma) {
-            return requirements(level, charisma, ClassId.SORCERER);
-        }
-
         public String requirements(int level, int charisma, ClassId classId) {
             if (level < minimumLevel())
                 return "Requires level " + minimumLevel() + " (current: " + level + ")";
@@ -73,8 +69,7 @@ public final class FeatCatalog {
     }
 
     private static final List<Feat> ALL =
-            FeatCatalog.DATA
-                    .lines()
+            java.util.Arrays.stream(FeatCatalog.DATA.split("\n"))
                     .filter(s -> !s.isBlank())
                     .map(
                             line -> {
@@ -100,18 +95,13 @@ public final class FeatCatalog {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown PHB 2024 feat: " + name));
     }
 
-    public static int nextMilestone(int level) {
-        return java.util.stream.IntStream.of(4, 8, 12, 16, 19)
-                .filter(n -> n > level)
-                .findFirst()
-                .orElse(0);
+    public static List<Integer> featLevels(ClassId id) {
+        return id == ClassId.FIGHTER ? FighterRules.featLevels() : List.of(4, 8, 12, 16, 19);
     }
 
     public static int nextMilestone(CharacterState state) {
-        return (state.classId() == ClassId.FIGHTER
-                        ? FighterRules.featLevels()
-                        : java.util.List.of(4, 8, 12, 16, 19))
-                .stream().filter(n -> n > state.level()).findFirst().orElse(0);
+        return featLevels(state.classId()).stream()
+                .filter(n -> n > state.level()).findFirst().orElse(0);
     }
 
     private FeatCatalog() {}

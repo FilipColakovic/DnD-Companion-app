@@ -3,6 +3,7 @@ package dndcompanion.ui.character;
 import dndcompanion.domain.character.BackgroundCatalog;
 import dndcompanion.domain.character.PlaySession;
 import dndcompanion.ui.common.AppStyle;
+import dndcompanion.ui.common.TextUpdates;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -31,8 +32,6 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 /** Background catalog in the same compact card/inspector layout as the feat and spell libraries. */
 final class BackgroundLibraryPanel extends JPanel {
@@ -107,21 +106,7 @@ final class BackgroundLibraryPanel extends JPanel {
         library.setMinimumSize(new Dimension(260, 150));
         details.setMinimumSize(new Dimension(260, 150));
         add(split);
-        search.getDocument()
-                .addDocumentListener(
-                        new DocumentListener() {
-                            public void insertUpdate(DocumentEvent e) {
-                                refresh();
-                            }
-
-                            public void removeUpdate(DocumentEvent e) {
-                                refresh();
-                            }
-
-                            public void changedUpdate(DocumentEvent e) {
-                                refresh();
-                            }
-                        });
+        TextUpdates.onChange(search, this::refresh);
         refresh();
     }
 

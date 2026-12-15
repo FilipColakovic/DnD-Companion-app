@@ -26,7 +26,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
@@ -122,7 +121,7 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
                     return store.preferences();
                 },
                 preferences -> {
-                    AppStyle.appearance(preferences.dark(), preferences.textSize());
+                    AppStyle.appearance(preferences.textSize());
                     roster = new CharacterRosterPanel(this);
                     showRoster();
                 },
@@ -194,8 +193,7 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
                     return repository.list();
                 },
                 entries -> {
-                    if (state != null)
-                        AppStyle.appearance(state.play().dark(), state.play().textSize());
+                    if (state != null) AppStyle.appearance(state.play().textSize());
                     roster.entries(entries);
                     if (previous != null) previous.dispose();
                     active = null;
@@ -208,7 +206,7 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
     private void saveBeforeLeaving(UUID id, CharacterState state, boolean locked) throws Exception {
         if (id == null) return;
         if (!locked) repository.save(id, state, false);
-        repository.preferences(new Preferences(state.play().dark(), state.play().textSize()));
+        repository.preferences(new Preferences(state.play().textSize()));
     }
 
     @Override
@@ -265,9 +263,6 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
                                                                     new Preferences(
                                                                             panel.snapshot()
                                                                                     .play()
-                                                                                    .dark(),
-                                                                            panel.snapshot()
-                                                                                    .play()
                                                                                     .textSize())));
                                                     panel.setSaveLocked(saved.locked());
                                                 }
@@ -303,7 +298,7 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
                 state.subclass(),
                 state.chosenSpells(),
                 state.species(),
-                state.play().withAppearance(preferences.dark(), preferences.textSize()),
+                state.play().withAppearance(false, preferences.textSize()),
                 state.name());
     }
 
@@ -328,32 +323,8 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
         form.add(name);
         form.add(new JLabel("PHB 2024 class"));
         form.add(classes);
-        form.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 12, 8, 12));
-        String create = "Create character";
-        JOptionPane prompt =
-                new JOptionPane(
-                        form,
-                        JOptionPane.PLAIN_MESSAGE,
-                        JOptionPane.OK_CANCEL_OPTION,
-                        null,
-                        new String[] {create, "Cancel"},
-                        create);
-        JDialog dialog = prompt.createDialog(window, create);
-        // Apply the actual fonts and button padding before measuring the window.
-        AppStyle.applyAppearance(dialog);
-        dialog.setResizable(true);
-        dialog.pack();
-        Dimension fitted = dialog.getSize();
-        dialog.setMinimumSize(
-                new Dimension(Math.max(560, fitted.width), Math.max(260, fitted.height)));
-        dialog.setSize(dialog.getMinimumSize());
-        dialog.setLocationRelativeTo(window);
-        try {
-            dialog.setVisible(true);
-        } finally {
-            dialog.dispose();
-        }
-        if (!create.equals(prompt.getValue())) return;
+        if (!confirmOptions(form, "Create character", "Create character", new Dimension(560, 260)))
+            return;
         try {
             CharacterState state =
                     CharacterState.create(name.getText(), (ClassId) classes.getSelectedItem());
@@ -361,6 +332,35 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
         } catch (RuntimeException error) {
             report(error);
         }
+    }
+
+    private boolean confirmOptions(JPanel form, String title, String accept, Dimension minimum) {
+        form.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 12, 8, 12));
+        JOptionPane prompt =
+                new JOptionPane(
+                        form,
+                        JOptionPane.PLAIN_MESSAGE,
+                        JOptionPane.OK_CANCEL_OPTION,
+                        null,
+                        new String[] {accept, "Cancel"},
+                        accept);
+        JDialog dialog = prompt.createDialog(window, title);
+        AppStyle.applyAppearance(dialog);
+        dialog.setResizable(true);
+        dialog.pack();
+        Dimension fitted = dialog.getSize();
+        dialog.setMinimumSize(
+                new Dimension(
+                        Math.max(minimum.width, fitted.width),
+                        Math.max(minimum.height, fitted.height)));
+        dialog.setSize(dialog.getMinimumSize());
+        dialog.setLocationRelativeTo(window);
+        try {
+            dialog.setVisible(true);
+        } finally {
+            dialog.dispose();
+        }
+        return accept.equals(prompt.getValue());
     }
 
     @Override
@@ -477,9 +477,7 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
                         Files.writeString(
                                 temporary,
                                 new CharacterJson()
-                                        .encode(
-                                                appearance(
-                                                        entry.state(), new Preferences(false, 14))),
+                                        .encode(appearance(entry.state(), new Preferences(14))),
                                 StandardCharsets.UTF_8);
                         try {
                             Files.move(
@@ -509,24 +507,20 @@ public final class ApplicationController implements CharacterRosterPanel.Actions
 
     @Override
     public void preferences() {
-        JCheckBox dark = new JCheckBox("Dark theme", AppStyle.isDark());
         JSpinner size = new JSpinner(new SpinnerNumberModel(AppStyle.textSize(), 12, 18, 1));
         JPanel form = new JPanel(new java.awt.GridLayout(0, 2, 8, 8));
-        form.add(dark);
-        form.add(new JLabel());
         form.add(new JLabel("Text size"));
         form.add(size);
-        if (JOptionPane.showConfirmDialog(
-                        window, form, "Global preferences", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) return;
-        Preferences preferences = new Preferences(dark.isSelected(), (Integer) size.getValue());
+        if (!confirmOptions(
+                form, "Global preferences", "Save preferences", new Dimension(360, 170))) return;
+        Preferences preferences = new Preferences((Integer) size.getValue());
         run(
                 () -> {
                     repository.preferences(preferences);
                     return true;
                 },
                 done -> {
-                    AppStyle.appearance(preferences.dark(), preferences.textSize());
+                    AppStyle.appearance(preferences.textSize());
                     AppStyle.applyAppearance(roster);
                 });
     }

@@ -79,7 +79,7 @@ public enum Species {
             return "Species cantrip";
         }
         if (this == FOREST_GNOME) {
-            return "Species · " + (2 + (level - 1) / 4) + " / Long Rest";
+            return "Species · " + ClassRules.proficiency(level) + " / Long Rest";
         }
         return "Species · 1 / Long Rest";
     }

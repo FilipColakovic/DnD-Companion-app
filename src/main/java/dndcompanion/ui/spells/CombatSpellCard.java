@@ -12,7 +12,9 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.font.TextAttribute;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -87,16 +89,22 @@ final class CombatSpellCard extends JButton {
         g.drawRect(0, 0, getWidth() - 3, getHeight() - 3);
         g.drawRect(1, 1, getWidth() - 5, getHeight() - 5);
         String badge = spell.level() == 0 ? "CANTRIP" : "LVL " + spell.level();
-        g.setFont(getFont().deriveFont(Font.BOLD, Math.max(10, AppStyle.textSize() - 3f)));
-        int badgeWidth = g.getFontMetrics().stringWidth(badge) + 12;
+        Font badgeFont =
+                getFont()
+                        .deriveFont(Font.BOLD, Math.max(11, AppStyle.textSize() - 2f))
+                        .deriveFont(Map.of(TextAttribute.TRACKING, 0.04f));
+        g.setFont(badgeFont);
+        int badgeWidth = g.getFontMetrics().stringWidth(badge) + 16;
         int badgeX = getWidth() - badgeWidth - 14;
+        int badgeHeight = g.getFontMetrics().getHeight() + 6;
+        int badgeY = titleY - g.getFontMetrics().getAscent() - 3;
         g.setColor(
                 spell.level() == 0
                         ? selected ? new Color(0xe8e3da) : AppStyle.SOFT
                         : spell.level() == 1 ? TactileStyle.BLUE : new Color(0xdc2626));
-        g.fillRect(badgeX, 8, badgeWidth, 19);
+        g.fillRect(badgeX, badgeY, badgeWidth, badgeHeight);
         g.setColor(spell.level() == 0 ? (selected ? Color.BLACK : AppStyle.INK) : Color.WHITE);
-        g.drawString(badge, badgeX + 6, 22);
+        g.drawString(badge, badgeX + 8, titleY);
         g.setFont(titleFont());
         g.setColor(selected ? Color.BLACK : AppStyle.INK);
         g.drawString(
@@ -126,11 +134,15 @@ final class CombatSpellCard extends JButton {
             g.drawString(fit(g, enhancement, getWidth() - (selected ? 58 : 24)), 10, enhancementY);
         }
         if (selected) {
+            g.setFont(badgeFont);
+            int width = g.getFontMetrics().stringWidth("SEL") + 10;
+            int height = g.getFontMetrics().getHeight() + 4;
+            int x = getWidth() - width - 14, y = getHeight() - height - 9;
             g.setColor(new Color(0xe8e3da));
-            g.fillRect(getWidth() - 42, getHeight() - 27, 27, 17);
+            g.fillRect(x, y, width, height);
             g.setColor(Color.BLACK);
-            g.drawRect(getWidth() - 42, getHeight() - 27, 27, 17);
-            g.drawString("SEL", getWidth() - 39, enhancementY);
+            g.drawRect(x, y, width, height);
+            g.drawString("SEL", x + 5, y + 2 + g.getFontMetrics().getAscent());
         }
         g.dispose();
     }

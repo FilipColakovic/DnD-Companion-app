@@ -71,14 +71,14 @@ public final class SorcererRules {
 
     public static Stats calculate(int level, int charisma, Subclass subclass) {
         Objects.requireNonNull(subclass, "Subclass is required.");
-        if (level < 1 || level > 20) {
+        if (level < RuleLimits.MIN_LEVEL || level > RuleLimits.MAX_LEVEL) {
             throw new IllegalArgumentException("Sorcerer level must be between 1 and 20.");
         }
-        if (charisma < 1 || charisma > 30) {
+        if (charisma < RuleLimits.MIN_ABILITY_SCORE || charisma > RuleLimits.MAX_ABILITY_SCORE) {
             throw new IllegalArgumentException("Charisma must be between 1 and 30.");
         }
-        int modifier = Math.floorDiv(charisma - 10, 2);
-        int proficiency = 2 + (level - 1) / 4;
+        int modifier = CharacterSheet.modifier(charisma);
+        int proficiency = ClassRules.proficiency(level);
         int bonusSpells =
                 level < 3 || subclass == Subclass.WILD_MAGIC
                         ? 0

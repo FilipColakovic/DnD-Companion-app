@@ -1,13 +1,11 @@
 package dndcompanion.ui.character;
 
-import dndcompanion.domain.character.CharacterChoices;
 import dndcompanion.domain.character.CharacterChoices.Choice;
 import dndcompanion.domain.character.CharacterSheet;
-import dndcompanion.domain.character.ChoiceIds;
-import dndcompanion.domain.character.FeatCatalog;
 import dndcompanion.domain.character.PlaySession;
 import dndcompanion.domain.character.Species;
 import dndcompanion.ui.common.AppStyle;
+import dndcompanion.ui.common.ScrollablePanel;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -15,8 +13,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Rectangle;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -33,7 +29,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JViewport;
-import javax.swing.Scrollable;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -210,7 +205,7 @@ final class CharacterChoicesPanel extends JPanel {
                 }
             }
             choice = next;
-            explanation.setText(next.explanation());
+            CharacterSheetComponents.text(explanation, next.explanation());
             List<String> stored = sheet.choice(next.id());
             if (!Objects.equals(stored, saved)) {
                 saved = stored;
@@ -246,68 +241,22 @@ final class CharacterChoicesPanel extends JPanel {
         }
 
         void confirm() {
-            List<String> values = selected();
-            if (!choice.accepts(values)
-                    || values.stream()
-                            .anyMatch(
-                                    value ->
-                                            !session.proficiencyOptionAvailable(
-                                                    choice.id(), value))) {
+            editing.remove(choice.id());
+            String message = session.confirmChoice(choice.id(), selected());
+            error.setText(message);
+            error.setVisible(!message.isEmpty());
+            if (!message.isEmpty()) {
+                editing.add(choice.id());
                 update();
                 return;
             }
-            if (choice.id().equals(CharacterChoices.HUMAN_FEAT.id())) {
-                var feat = FeatCatalog.named(values.getFirst());
-                if (session.snapshot().feats().containsKey(feat.name()) && !feat.repeatable()) {
-                    error.setText("Already recorded; choose a different Origin feat.");
-                    error.setVisible(true);
-                    panel.revalidate();
-                    return;
-                }
-                if (session.backgroundFeat(feat.name()) && !feat.repeatable()) {
-                    error.setText(
-                            "Already granted by your background; choose a different Origin feat.");
-                    error.setVisible(true);
-                    panel.revalidate();
-                    return;
-                }
-            }
-            editing.remove(choice.id());
-            error.setText("");
-            error.setVisible(false);
-            CharacterSheet updated = session.sheet().withChoice(choice.id(), values);
-            if (choice.id().equals(ChoiceIds.HUMAN_FEAT)
-                    && !values.equals(session.sheet().choice(ChoiceIds.HUMAN_FEAT))
-                    && Set.of("Skilled", "Magic Initiate").contains(values.getFirst()))
-                updated = updated.withChoice("human.feat.scoped", values);
-            if (choice.id().equals(ChoiceIds.FEAT_KEEN_MIND)
-                    || choice.id().equals(ChoiceIds.FEAT_OBSERVANT)) {
-                var skill =
-                        Arrays.stream(CharacterSheet.Skill.values())
-                                .filter(item -> item.label.equals(values.getFirst()))
-                                .findFirst()
-                                .orElseThrow();
-                String feat = choice.id().substring(5);
-                updated =
-                        updated.withChoice(
-                                choice.id() + ".tier",
-                                List.of(
-                                        session.skillTierExcluding(skill, feat) > 0
-                                                ? "Expertise"
-                                                : "Proficiency"));
-            }
-            if (choice.id().equals(ChoiceIds.FEAT_MAGIC_INITIATE_LIST))
-                updated =
-                        updated.withChoice(ChoiceIds.FEAT_MAGIC_INITIATE_CANTRIPS, List.of())
-                                .withChoice(ChoiceIds.FEAT_MAGIC_INITIATE_SPELL, List.of());
-            session.setSheet(updated);
             refresh();
         }
     }
 
-    private static final class ChoiceOptions extends JPanel implements Scrollable {
+    private static final class ChoiceOptions extends ScrollablePanel {
         ChoiceOptions() {
-            super(new GridLayout(0, 1, 8, 2));
+            super(new GridLayout(0, 1, 8, 2), null, 32);
             setOpaque(false);
         }
 
@@ -327,26 +276,6 @@ final class CharacterChoicesPanel extends JPanel {
         public Dimension getPreferredSize() {
             updateColumns();
             return super.getPreferredSize();
-        }
-
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
-
-        public int getScrollableUnitIncrement(Rectangle bounds, int orientation, int direction) {
-            return 32;
-        }
-
-        public int getScrollableBlockIncrement(Rectangle bounds, int orientation, int direction) {
-            return Math.max(32, bounds.height - 32);
         }
     }
 }

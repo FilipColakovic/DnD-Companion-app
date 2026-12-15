@@ -2,7 +2,7 @@ package dndcompanion.domain.spells;
 
 import dndcompanion.domain.character.CharacterSheet.Ability;
 import dndcompanion.domain.character.ClassId;
-import dndcompanion.persistence.SQLiteSpellRepository;
+import dndcompanion.persistence.BundledSpells;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -15,7 +15,7 @@ public record SpellProfile(Set<ClassId> classes, boolean attack, Set<Ability> sa
     }
 
     public static SpellProfile forSpell(SpellCatalog.Spell spell) {
-        return SQLiteSpellRepository.bundled().require(spell.name()).profile();
+        return BundledSpells.bundled().require(spell.name()).profile();
     }
 
     public String saveLabel() {

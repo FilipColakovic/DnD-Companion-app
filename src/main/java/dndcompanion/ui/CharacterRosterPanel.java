@@ -5,6 +5,7 @@ import dndcompanion.domain.character.CharacterSheet;
 import dndcompanion.domain.character.ClassId;
 import dndcompanion.persistence.CharacterRepository.Entry;
 import dndcompanion.ui.common.AppStyle;
+import dndcompanion.ui.common.TextUpdates;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -27,8 +28,6 @@ import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 /** Offline roster. All persistence and application lifecycle actions belong to its controller. */
 public final class CharacterRosterPanel extends JPanel {
@@ -116,21 +115,7 @@ public final class CharacterRosterPanel extends JPanel {
         controls.add(AppStyle.compactButton("Exit", actions::exit));
         footer.add(controls, BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
-        search.getDocument()
-                .addDocumentListener(
-                        new DocumentListener() {
-                            public void insertUpdate(DocumentEvent e) {
-                                render();
-                            }
-
-                            public void removeUpdate(DocumentEvent e) {
-                                render();
-                            }
-
-                            public void changedUpdate(DocumentEvent e) {
-                                render();
-                            }
-                        });
+        TextUpdates.onChange(search, this::render);
         campaign.addActionListener(
                 event -> {
                     if (!updating) render();

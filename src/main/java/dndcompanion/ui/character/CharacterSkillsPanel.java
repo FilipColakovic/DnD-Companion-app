@@ -2,13 +2,11 @@ package dndcompanion.ui.character;
 
 import static dndcompanion.ui.character.CharacterSheetComponents.signed;
 
-import dndcompanion.application.CharacterController;
 import dndcompanion.domain.character.CharacterSheet;
 import dndcompanion.domain.character.CharacterSheet.Skill;
 import dndcompanion.domain.character.CharacterState;
 import dndcompanion.domain.character.PlaySession;
 import dndcompanion.domain.character.SorcererRules;
-import dndcompanion.ui.GrimoirePanel;
 import dndcompanion.ui.common.AppStyle;
 
 import java.awt.BorderLayout;
@@ -30,8 +28,6 @@ import javax.swing.border.EmptyBorder;
 
 final class CharacterSkillsPanel extends JPanel {
     private final PlaySession session;
-    private final CharacterController editor;
-    private final GrimoirePanel workspace;
     private final EnumMap<Skill, SkillProficiencyRow> skillRows = new EnumMap<>(Skill.class);
     private final JLabel proficient = legend(false), expertise = legend(true);
     private final JCheckBox impersonating = new JCheckBox("Disguised impersonation"),
@@ -41,8 +37,6 @@ final class CharacterSkillsPanel extends JPanel {
         super(new BorderLayout());
         setOpaque(false);
         session = bindings.session;
-        editor = bindings.editor;
-        workspace = bindings.workspace;
         JPanel skills = FeatComponents.card(new GridBagLayout());
         JLabel title = AppStyle.mono("SKILL PROFICIENCIES", 13);
         title.setFont(title.getFont().deriveFont(Font.BOLD));
@@ -107,14 +101,13 @@ final class CharacterSkillsPanel extends JPanel {
         add(skills);
     }
 
-    void refresh(
-            CharacterState state,
-            CharacterSheet sheet,
-            SorcererRules.Stats stats,
-            boolean restored) {
+    void refresh(CharacterState state, SorcererRules.Stats stats) {
         proficient.setText("PROF (" + signed(stats.proficiencyBonus()) + ")");
         expertise.setText("EXP (" + signed(stats.proficiencyBonus() * 2) + ")");
         Set<Skill> granted = session.grantedSkills();
+        Set<Skill> expertise = session.expertiseSkills();
+        CharacterSheet effective = session.effectiveSheet();
+        int charisma = effective.score(CharacterSheet.Ability.CHA, state.charisma());
         impersonating.setVisible(session.feats().containsKey("Actor"));
         hiding.setVisible(session.feats().containsKey("Skulker"));
         skillRows
@@ -122,22 +115,19 @@ final class CharacterSkillsPanel extends JPanel {
                 .forEach(
                         row ->
                                 row.refresh(
-                                        session.effectiveSheet(),
-                                        session.effectiveScore(
-                                                CharacterSheet.Ability.CHA, state.charisma()),
+                                        effective,
+                                        charisma,
                                         stats.proficiencyBonus(),
                                         granted,
-                                        session.expertiseSkills()));
+                                        expertise));
     }
 
-    boolean advantage(Skill skill) {
-        return !session.sorcerer() && session.selection().level() >= 3 && skill == Skill.ATHLETICS
-                || session.feats().containsKey("Actor")
-                        && impersonating.isSelected()
-                        && (skill == Skill.DECEPTION || skill == Skill.PERFORMANCE)
-                || session.feats().containsKey("Skulker")
-                        && hiding.isSelected()
-                        && skill == Skill.STEALTH;
+    String roll(Skill skill) {
+        return session.rollSkill(
+                skill,
+                impersonating.isSelected(),
+                hiding.isSelected(),
+                java.util.concurrent.ThreadLocalRandom.current());
     }
 
     private static JLabel legend(boolean expert) {

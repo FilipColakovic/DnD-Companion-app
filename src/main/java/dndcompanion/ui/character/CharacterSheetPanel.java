@@ -231,6 +231,7 @@ public final class CharacterSheetPanel extends JPanel implements LiveView {
         if (updating || disposed) return;
         updating = true;
         try {
+            CharacterSheetComponents.preventUnfocusedScrolling(this);
             CharacterState state = editor.snapshot();
             CharacterSheet sheet = session.sheet();
             var stats =
@@ -243,15 +244,15 @@ public final class CharacterSheetPanel extends JPanel implements LiveView {
             identity.refresh(state, sheet, stats, restored);
             bindings.refresh(sheet);
             vitals.refresh(state, sheet, stats, restored);
-            abilities.refresh(state, sheet, stats, restored);
-            skills.refresh(state, sheet, stats, restored);
+            abilities.refresh(state, sheet, stats);
+            skills.refresh(state, stats);
             passives.forEach(
                     (skill, value) ->
                             value.setText(
                                     Integer.toString(
                                             10 + session.skillBonus(skill, state.charisma()))));
             choices.refresh();
-            training.refresh(state, sheet, stats, restored);
+            training.refresh(state, sheet);
             featActions.refresh();
             boolean canRest = session.maxHitPoints() == 0 || session.hitPoints() > 0;
             shortRest.setEnabled(canRest);
@@ -285,6 +286,7 @@ public final class CharacterSheetPanel extends JPanel implements LiveView {
             status.setText(editor.saveStatusText());
             refreshFeatures(state);
             AppStyle.applyAppearance(this);
+            CharacterSheetComponents.preventUnfocusedScrolling(this);
         } finally {
             updating = false;
         }
@@ -405,23 +407,7 @@ public final class CharacterSheetPanel extends JPanel implements LiveView {
     }
 
     private void rollSkill(Skill skill) {
-        CharacterState state = editor.snapshot();
-        int bonus = session.skillBonus(skill, state.charisma());
-        int die = java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 21);
-        boolean advantage = skills.advantage(skill);
-        int second =
-                advantage ? java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 21) : die;
-        workspace
-                .combatPanel()
-                .recordEvent(
-                        skill.label
-                                + " check: d20 ["
-                                + die
-                                + (advantage ? ", " + second + " · Advantage" : "")
-                                + "] "
-                                + signed(bonus)
-                                + " = "
-                                + (Math.max(die, second) + bonus));
+        workspace.combatPanel().recordEvent(skills.roll(skill));
         status.setText(skill.label + " roll recorded in combat log");
     }
 
@@ -436,11 +422,6 @@ public final class CharacterSheetPanel extends JPanel implements LiveView {
     private void printSheet() {
         CharacterState state = editor.snapshot();
         CharacterSheet sheet = session.sheet();
-        var stats =
-                session.stats(
-                        session.effectiveScore(
-                                dndcompanion.domain.character.CharacterSheet.Ability.CHA,
-                                state.charisma()));
         JTextArea document =
                 new JTextArea(
                         state.name()
@@ -488,7 +469,12 @@ public final class CharacterSheetPanel extends JPanel implements LiveView {
                         + "\n"
                         + sheet.note(Note.TRAINING)
                         + "\n"
-                        + sheet.note(Note.LANGUAGES)
+                        + "Languages: "
+                        + String.join(", ", session.languages())
+                        + (dndcompanion.domain.character.LanguageRules.notes(sheet).isBlank()
+                                ? ""
+                                : "\nLanguage notes: "
+                                        + dndcompanion.domain.character.LanguageRules.notes(sheet))
                         + "\n\nFeats\n");
         session.feats().forEach((feat, notes) -> document.append(feat + ": " + notes + "\n"));
         document.append("\nConfirmed creation choices\n");

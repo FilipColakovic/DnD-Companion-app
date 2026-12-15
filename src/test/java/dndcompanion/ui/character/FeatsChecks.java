@@ -342,6 +342,18 @@ public final class FeatsChecks {
                                         == JSplitPane.VERTICAL_SPLIT,
                                 "Narrow layout stacks library and inspector");
                         layout(frame);
+                        var split = find(panel, JSplitPane.class, c -> true);
+                        var viewport = ((JScrollPane) split.getTopComponent()).getViewport();
+                        var grid =
+                                find(
+                                        viewport,
+                                        JPanel.class,
+                                        c -> "feat-card-grid".equals(c.getName()));
+                        check(
+                                grid.getHeight() > 0
+                                        && grid.getComponent(0).getHeight() > 0
+                                        && grid.getY() < viewport.getViewRect().getMaxY(),
+                                "Narrow library shows the first row of cards");
                         preview(dashboard, "target/feats-narrow-18.png");
                         dashboard.characterController().setLevel(1);
                         panel.inspect("War Caster");

@@ -73,7 +73,7 @@ Unarmed Fighting|grapple|Grappled damage d4|At start of your turn; one creature 
 War Caster|reaction|Reaction spell|Creature provokes opportunity attack by leaving your reach; Action spell targets only that creature. Cast it normally to spend resources.|0|false
 """;
     private static final List<Action> ALL =
-            DATA.lines()
+            java.util.Arrays.stream(DATA.split("\n"))
                     .map(
                             line -> {
                                 String[] p = line.split("\\|", -1);

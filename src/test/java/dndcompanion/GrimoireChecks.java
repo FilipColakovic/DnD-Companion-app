@@ -376,11 +376,9 @@ public final class GrimoireChecks {
         CharacterState saved = checkpoint.get();
         dashboard.playSession().setRemainingSlots(1, 0);
         dashboard.characterPanel().setCharacterName("Experiment");
-        boolean initialDark = dashboard.playSession().snapshot().dark();
-        named(dashboard, AbstractButton.class, "dark-mode").doClick(0);
         check(
-                dashboard.playSession().snapshot().dark() != initialDark,
-                "Theme control updates persisted display preference");
+                find(dashboard, AbstractButton.class, c -> "dark-mode".equals(c.getName())) == null,
+                "Retired dark-mode control is absent");
         named(dashboard, JComboBox.class, "text-size").setSelectedItem(18);
         check(
                 dashboard.playSession().snapshot().textSize() == 18,
@@ -405,15 +403,13 @@ public final class GrimoireChecks {
                 dashboard.snapshot().equals(saved) && dashboard.isSaveLocked(),
                 "Restore returns character, resources, choices, name and display settings,"
                         + " preserving protection");
-        dashboard.playSession().appearance(true, 14);
-        preview(dashboard, "target/grimoire-dark-preview.png");
-        Color dark = dashboard.getBackground();
         dashboard.playSession().appearance(false, 14);
         preview(dashboard, "target/grimoire-light-preview.png");
         Color light = dashboard.getBackground();
+        dashboard.playSession().appearance(true, 14);
         check(
-                light.getRed() > dark.getRed() && !AppStyle.isDark(),
-                "Light theme changes the dashboard surface");
+                dashboard.getBackground().equals(light) && !AppStyle.isDark(),
+                "Legacy dark flags cannot change the light palette");
         dashboard.restore(saved);
     }
 

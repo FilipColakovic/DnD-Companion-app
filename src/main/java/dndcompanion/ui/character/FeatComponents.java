@@ -2,17 +2,17 @@ package dndcompanion.ui.character;
 
 import dndcompanion.ui.common.AppStyle;
 import dndcompanion.ui.common.CardComponents;
+import dndcompanion.ui.common.CardRowLayout;
+import dndcompanion.ui.common.ScrollablePanel;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.Insets;
 import java.awt.LayoutManager;
-import java.awt.Rectangle;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -21,7 +21,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.Scrollable;
 import javax.swing.border.EmptyBorder;
 
 /** Shared compact geometry for the feat library, cards and inspector. */
@@ -55,85 +54,9 @@ final class FeatComponents {
 
     /** Two cards per row where there is room, with heights measured for each pair. */
     static JPanel cardGrid() {
-        JPanel grid =
-                AppStyle.section(
-                        new LayoutManager() {
-                            private int columns(Container parent) {
-                                return parent.getWidth()
-                                                >= 580 + Math.max(0, AppStyle.textSize() - 14) * 30
-                                        ? 2
-                                        : 1;
-                            }
-
-                            private int[] heights(Container parent, int columns, int width) {
-                                int[] heights =
-                                        new int
-                                                [(parent.getComponentCount() + columns - 1)
-                                                        / columns];
-                                int index = 0;
-                                for (Component child : parent.getComponents()) {
-                                    child.setSize(
-                                            width, Math.max(1, child.getPreferredSize().height));
-                                    layoutChildren(child);
-                                    heights[index / columns] =
-                                            Math.max(
-                                                    heights[index / columns],
-                                                    child.getPreferredSize().height);
-                                    index++;
-                                }
-                                return heights;
-                            }
-
-                            public void addLayoutComponent(String name, Component child) {}
-
-                            public void removeLayoutComponent(Component child) {}
-
-                            public Dimension minimumLayoutSize(Container parent) {
-                                return new Dimension(0, 0);
-                            }
-
-                            public Dimension preferredLayoutSize(Container parent) {
-                                int width = parent.getWidth() > 0 ? parent.getWidth() : 650,
-                                        cols = columns(parent);
-                                int[] heights =
-                                        heights(
-                                                parent,
-                                                cols,
-                                                Math.max(1, (width - (cols - 1) * 8) / cols));
-                                return new Dimension(
-                                        width,
-                                        java.util.Arrays.stream(heights).sum()
-                                                + Math.max(0, heights.length - 1) * 8);
-                            }
-
-                            public void layoutContainer(Container parent) {
-                                int cols = columns(parent),
-                                        width =
-                                                Math.max(
-                                                        1,
-                                                        (parent.getWidth() - (cols - 1) * 8)
-                                                                / cols);
-                                int[] heights = heights(parent, cols, width);
-                                int y = 0, index = 0;
-                                for (int height : heights) {
-                                    for (int col = 0;
-                                            col < cols && index < parent.getComponentCount();
-                                            col++)
-                                        parent.getComponent(index++)
-                                                .setBounds(col * (width + 8), y, width, height);
-                                    y += height + 8;
-                                }
-                            }
-                        });
+        JPanel grid = AppStyle.section(new CardRowLayout());
         grid.setName("feat-card-grid");
         return grid;
-    }
-
-    private static void layoutChildren(Component child) {
-        if (child instanceof Container container) {
-            container.doLayout();
-            for (Component nested : container.getComponents()) layoutChildren(nested);
-        }
     }
 
     static JTextArea text(String value, int size) {
@@ -192,30 +115,10 @@ final class FeatComponents {
         return scroll;
     }
 
-    static final class WidthPanel extends JPanel implements Scrollable {
+    static final class WidthPanel extends ScrollablePanel {
         WidthPanel(LayoutManager layout) {
-            super(layout);
+            super(layout, new Dimension(420, 600), 24);
             putClientProperty("surfaceRole", "background");
-        }
-
-        public Dimension getPreferredScrollableViewportSize() {
-            return new Dimension(420, 600);
-        }
-
-        public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) {
-            return 24;
-        }
-
-        public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) {
-            return Math.max(24, r.height - 24);
-        }
-
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
         }
     }
 

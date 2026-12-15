@@ -3,6 +3,7 @@ package dndcompanion.ui.character;
 import dndcompanion.domain.character.CharacterState;
 import dndcompanion.domain.character.FeatCatalog;
 import dndcompanion.ui.common.AppStyle;
+import dndcompanion.ui.common.TextUpdates;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -20,8 +21,6 @@ import javax.swing.JComboBox;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 /** Counted tabs and independent search, level, selection and ASI filters. */
 final class FeatFilters extends JPanel {
@@ -94,25 +93,11 @@ final class FeatFilters extends JPanel {
         }
         controls.add(toggles, BorderLayout.SOUTH);
         add(controls, BorderLayout.CENTER);
-        search.getDocument()
-                .addDocumentListener(
-                        new DocumentListener() {
-                            public void insertUpdate(DocumentEvent e) {
-                                update();
-                            }
-
-                            public void removeUpdate(DocumentEvent e) {
-                                update();
-                            }
-
-                            public void changedUpdate(DocumentEvent e) {
-                                update();
-                            }
-
-                            private void update() {
-                                if (!resetting) changed.run();
-                            }
-                        });
+        TextUpdates.onChange(
+                search,
+                () -> {
+                    if (!resetting) changed.run();
+                });
         sort.addActionListener(
                 e -> {
                     if (!resetting) changed.run();

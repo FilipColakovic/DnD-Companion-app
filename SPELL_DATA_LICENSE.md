@@ -26,6 +26,13 @@ Species spell-grant names, unlock levels, and casting limits follow the
 and [2024 Aasimar reference](https://roll20.net/compendium/dnd5e/Races%3AAasimar?expansion=32231).
 Species flavor text and full PHB species descriptions are not reproduced.
 
+The description audit compared 201 entries with the [SRD 5.2.1 PDF](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf)
+using normalized text and a separate review of differences, tables and stat blocks.
+The other 18 entries are original summaries reviewed for 2024 rules coverage.
+Scaling appears before creature statistics. The four creature blocks include
+ability scores, modifiers, saves, traits where applicable, and actions.
+The browser checks exercise all 219 entries at 320 and 1280 pixels.
+
 The following PHB-only spells have original descriptions summarizing their rules,
 checked against each spell's licensed 2024 Roll20 compendium entry:
 

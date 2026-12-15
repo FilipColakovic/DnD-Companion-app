@@ -72,6 +72,11 @@ public final class BauhausChecks {
                         for (boolean dark : new boolean[] {false, true}) {
                             panel.playSession().appearance(dark, 14);
                             check(
+                                    !AppStyle.isDark()
+                                            && AppStyle.BACKGROUND.equals(
+                                                    new java.awt.Color(0xf4ede2)),
+                                    "Both legacy appearance flags render the light palette");
+                            check(
                                     AppStyle.ACCENT.getBlue() > AppStyle.ACCENT.getRed(),
                                     "Shared accent is blue");
                             for (String page :
@@ -131,8 +136,8 @@ public final class BauhausChecks {
                     }
                 });
         System.out.println(
-                "Passed: five pages in both themes, open-dialog theme synchronization, shared"
-                        + " navigation, preserved resources, and idempotent window styling.");
+                "Passed: five light-themed pages, ignored legacy dark flags, open-dialog styling,"
+                    + " shared navigation, preserved resources, and idempotent window styling.");
     }
 
     private static JButton find(Container root, String text) {

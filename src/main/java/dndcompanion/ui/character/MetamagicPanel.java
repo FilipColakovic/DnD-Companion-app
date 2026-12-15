@@ -6,6 +6,7 @@ import dndcompanion.domain.spells.SpellCatalog;
 import dndcompanion.ui.common.AppStyle;
 import dndcompanion.ui.common.LiveView;
 import dndcompanion.ui.common.MetamagicIcon;
+import dndcompanion.ui.common.ScrollablePanel;
 import dndcompanion.ui.spells.SpellDetailPanel;
 
 import java.awt.BorderLayout;
@@ -21,7 +22,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -40,7 +40,6 @@ import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.JViewport;
 import javax.swing.ScrollPaneConstants;
-import javax.swing.Scrollable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicButtonUI;
 
@@ -448,9 +447,9 @@ public final class MetamagicPanel extends JPanel implements LiveView {
     }
 
     /** Viewport-width layout: three cards on wide screens, fewer at large text sizes. */
-    private static final class CardGrid extends JPanel implements Scrollable {
+    private static final class CardGrid extends ScrollablePanel {
         CardGrid() {
-            super(new GridLayout(0, 3, 14, 14));
+            super(new GridLayout(0, 3, 14, 14), new Dimension(960, 700), 24);
             putClientProperty("surfaceRole", "background");
             setOpaque(true);
         }
@@ -478,26 +477,6 @@ public final class MetamagicPanel extends JPanel implements LiveView {
             int rows = (getComponentCount() + columns(width) - 1) / columns(width);
             return new Dimension(
                     width, rows * (500 + fontDelta() * 26) + Math.max(0, rows - 1) * 14);
-        }
-
-        public Dimension getPreferredScrollableViewportSize() {
-            return new Dimension(960, 700);
-        }
-
-        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
-            return 24;
-        }
-
-        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
-            return Math.max(24, visible.height - 24);
-        }
-
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
         }
     }
 

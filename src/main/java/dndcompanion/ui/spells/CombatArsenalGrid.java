@@ -1,16 +1,15 @@
 package dndcompanion.ui.spells;
 
+import dndcompanion.ui.common.ScrollablePanel;
+
 import java.awt.Dimension;
 import java.awt.GridLayout;
-import java.awt.Rectangle;
 
-import javax.swing.JPanel;
 import javax.swing.JViewport;
-import javax.swing.Scrollable;
 
-final class CombatArsenalGrid extends JPanel implements Scrollable {
+final class CombatArsenalGrid extends ScrollablePanel {
     CombatArsenalGrid() {
-        super(new GridLayout(0, 1, 6, 6));
+        super(new GridLayout(0, 1, 6, 6), new Dimension(400, 235), 64);
         setOpaque(false);
         setName("combat-arsenal-grid");
     }
@@ -29,30 +28,5 @@ final class CombatArsenalGrid extends JPanel implements Scrollable {
     public void doLayout() {
         columns(getWidth());
         super.doLayout();
-    }
-
-    @Override
-    public Dimension getPreferredScrollableViewportSize() {
-        return new Dimension(400, 235);
-    }
-
-    @Override
-    public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
-        return 64;
-    }
-
-    @Override
-    public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
-        return Math.max(64, visible.height - 64);
-    }
-
-    @Override
-    public boolean getScrollableTracksViewportWidth() {
-        return true;
-    }
-
-    @Override
-    public boolean getScrollableTracksViewportHeight() {
-        return false;
     }
 }

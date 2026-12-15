@@ -210,6 +210,9 @@ public final class RosterWindowChecks {
                                                 java.util.List.of("Athletics", "Perception"))
                                         .withChoice("fighter.style", java.util.List.of("Defense"))
                                         .withChoice(
+                                                "languages.standard",
+                                                java.util.List.of("Elvish", "Draconic"))
+                                        .withChoice(
                                                 "fighter.style.extra", java.util.List.of("Dueling"))
                                         .withChoice(
                                                 "fighter.mastery",

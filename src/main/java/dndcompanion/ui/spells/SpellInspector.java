@@ -145,13 +145,13 @@ final class SpellInspector extends JPanel implements Scrollable {
                 sameSpell);
         updateText(
                 rules,
-                data.description()
+                SpellText.rules(data, false)
                         + "\n\n"
                         + dndcompanion.domain.character.FeatEffects.spellNotes(
                                 session.feats().keySet(), spell.name()),
                 sameSpell);
         updateText(scaling, data.higherLevels(), sameSpell);
-        scalingBlock.setVisible(!data.higherLevels().isBlank());
+        scalingBlock.setVisible(!data.higherLevels().isBlank() && !data.description().contains("\n### "));
         String next = spell.name() + session.metamagic();
         if (!next.equals(compatibilityStamp)) {
             compatibilityStamp = next;

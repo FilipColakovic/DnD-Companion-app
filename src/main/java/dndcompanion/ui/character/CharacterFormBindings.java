@@ -6,6 +6,7 @@ import dndcompanion.domain.character.CharacterSheet.Field;
 import dndcompanion.domain.character.PlaySession;
 import dndcompanion.ui.GrimoirePanel;
 import dndcompanion.ui.common.AppStyle;
+import dndcompanion.ui.common.TextUpdates;
 
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -22,8 +23,6 @@ import javax.swing.JCheckBox;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
@@ -108,26 +107,11 @@ final class CharacterFormBindings {
                                         <= limit) super.replace(b, offset, length, text, attrs);
                             }
                         });
-        component
-                .getDocument()
-                .addDocumentListener(
-                        new DocumentListener() {
-                            public void insertUpdate(DocumentEvent e) {
-                                update();
-                            }
-
-                            public void removeUpdate(DocumentEvent e) {
-                                update();
-                            }
-
-                            public void changedUpdate(DocumentEvent e) {
-                                update();
-                            }
-
-                            private void update() {
-                                if (!updating.getAsBoolean()) setter.accept(component.getText());
-                            }
-                        });
+        TextUpdates.onChange(
+                component,
+                () -> {
+                    if (!updating.getAsBoolean()) setter.accept(component.getText());
+                });
     }
 
     JPanel deathMarks(Field field, String title) {

@@ -6,6 +6,7 @@ Coverage includes the sixteen PHB 2024 backgrounds, ten species and their existi
 
 | Source | Required creation choices |
 | --- | --- |
+| Every character | Common automatically, plus two different languages from the PHB Standard Languages table |
 | Sorcerer | Two skills: Arcana, Deception, Insight, Intimidation, Persuasion, Religion |
 | Fighter / Champion | Two class skills; Fighting Style; mastered weapons (3–6 by level); a different additional style at level 7 |
 | Aasimar | Small or Medium size |
@@ -26,6 +27,10 @@ Selected Skilled, Crafter, Musician, Magic Initiate, Skill Expert, Keen Mind and
 Class, species, background and configured feat skill grants apply immediately to bonuses, passive senses, rolls and printed sheets. Proficiency does not stack; legacy manual expertise is retained. Changing species/background or removing a feat deactivates only that source while retaining dormant configuration. A new expertise upgrade made through a granted skill's marker records its granting sources and disappears when those sources disappear. Skill Expert, Keen Mind and Observant expertise cannot survive loss of their required proficiency; Character prompts for a new decision. Independent manual proficiencies remain intact.
 
 Lineage spellcasting ability affects spell save DCs and attack rolls. A spell also learned as a Sorcerer spell uses its class Charisma ability in the current casting interface. Casting source selection supports species and feat free casts independently from ordinary slots.
+
+Language selections appear under **Languages** in Training & Gear and on exported sheets. The two starting choices are independent of species/background: PHB 2024 species do not automatically add their traditional languages. Rare languages are not free starting choices; DM-approved additions can be recorded in **Additional languages & notes**. Existing mixed language/tool notes remain unchanged, and recognized language entries are merged without duplicates. Saved characters with no recorded starting choices receive a reminder rather than an inferred origin assignment. Choices persist as `choice.languages.standard` through saves, copies and JSON; no database migration is needed. `LanguageChecks` covers rule validation, live Character controls and disposable SQLite/JSON round trips.
+
+Language source: [2024 character creation, Choose Languages](https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character).
 
 Choices use validated `sheet.choice.*` properties inside the existing play-state encoding. The new roster imports legacy saves without inferring the origin of manual proficiencies. Save locks and checkpoint restoration continue to apply independently per character.
 

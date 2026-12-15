@@ -45,7 +45,10 @@ public final class FeatAutomationUiChecks {
                         session.setSheet(
                                 session.sheet()
                                         .withChoice(
-                                                "sorcerer.skills", List.of("Arcana", "Deception")));
+                                                "sorcerer.skills", List.of("Arcana", "Deception"))
+                                        .withChoice(
+                                                "languages.standard",
+                                                List.of("Elvish", "Draconic")));
                         session.equipFeat(FeatCatalog.named("Telekinetic"), "", 17, true);
                         workspace.showPage(GrimoirePanel.CHARACTER);
                         check(

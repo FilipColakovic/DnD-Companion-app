@@ -1,6 +1,6 @@
 package dndcompanion.domain.spells;
 
-import dndcompanion.persistence.SQLiteSpellRepository;
+import dndcompanion.persistence.BundledSpells;
 
 public record SpellDetails(
         String school,
@@ -14,7 +14,7 @@ public record SpellDetails(
         String higherLevels,
         String source) {
     public static SpellDetails forSpell(SpellCatalog.Spell spell) {
-        return SQLiteSpellRepository.bundled().require(spell.name()).details();
+        return BundledSpells.bundled().require(spell.name()).details();
     }
 
     public String shortDescription() {

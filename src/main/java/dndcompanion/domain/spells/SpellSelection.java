@@ -193,15 +193,6 @@ public final class SpellSelection {
         return (int) SpellCatalog.all().stream().filter(this::automatic).count();
     }
 
-    public int speciesCount(boolean cantrip) {
-        return (int)
-                SpellCatalog.all().stream()
-                        .filter(this::speciesSpell)
-                        .filter(spell -> (spell.level() == 0) == cantrip)
-                        .filter(spell -> !SpellCatalog.alwaysPrepared(spell, level, subclass))
-                        .count();
-    }
-
     /**
      * Return a message if selection is refused. Deselecting is always allowed for manual choices.
      */

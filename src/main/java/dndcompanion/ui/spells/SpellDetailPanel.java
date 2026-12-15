@@ -4,6 +4,7 @@ import dndcompanion.domain.spells.SpellCatalog;
 import dndcompanion.domain.spells.SpellDetails;
 import dndcompanion.domain.spells.SpellMechanics;
 import dndcompanion.ui.common.AppStyle;
+import dndcompanion.ui.common.ScrollablePanel;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -13,7 +14,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.Rectangle;
 import java.util.Locale;
 
 import javax.swing.BorderFactory;
@@ -23,7 +23,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.Scrollable;
 import javax.swing.border.EmptyBorder;
 
 /** Standalone, complete spell entry with specifications and locally bundled rules text. */
@@ -96,7 +95,7 @@ public final class SpellDetailPanel extends JPanel {
         row(page, specifications, 0);
 
         JPanel rules = card("SPELL RULES // 2024", "badgeRed");
-        String description = formatted(details.description());
+        String description = SpellText.rules(details, true);
         JEditorPane text = editor(description);
         text.setName("spell-detail-rules");
         JPanel entry = AppStyle.surfacePanel(new BorderLayout(), "low");
@@ -107,17 +106,17 @@ public final class SpellDetailPanel extends JPanel {
         entry.add(text);
         rules.add(entry, BorderLayout.CENTER);
         row(page, rules, 1);
-        if (!details.higherLevels().isBlank()) {
+        if (!details.higherLevels().isBlank() && !details.description().contains("\n### ")) {
             JPanel scaling =
                     card(
                             spell.level() == 0 ? "CANTRIP UPGRADE" : "HIGHER-LEVEL SCALING",
                             "badgeRed");
-            JEditorPane higher = editor(formatted(details.higherLevels()));
+            JEditorPane higher = editor(SpellText.format(details.higherLevels(), true));
             higher.setName("spell-detail-scaling");
             scaling.add(higher, BorderLayout.CENTER);
             row(page, scaling, 0);
         }
-        JLabel source = AppStyle.mono(details.source().replace("Â·", "·"), 11);
+        JLabel source = AppStyle.mono(details.source(), 11);
         AppStyle.setColorRole(source, "muted");
         source.setToolTipText("Source attribution; see SPELL_DATA_LICENSE.md");
         row(page, source, 0);
@@ -233,44 +232,16 @@ public final class SpellDetailPanel extends JPanel {
         panel.add(child, c);
     }
 
-    private static final class Column extends JPanel implements Scrollable {
+    private static final class Column extends ScrollablePanel {
         Column() {
-            super(new GridBagLayout());
+            super(new GridBagLayout(), new Dimension(950, 800), 28);
             putClientProperty("surfaceRole", "background");
         }
 
-        public Dimension getPreferredScrollableViewportSize() {
-            return new Dimension(950, 800);
-        }
-
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
+        @Override
         public boolean getScrollableTracksViewportHeight() {
             return getParent() != null && getParent().getHeight() >= getPreferredSize().height;
         }
-
-        public int getScrollableUnitIncrement(Rectangle r, int o, int d) {
-            return 28;
-        }
-
-        public int getScrollableBlockIncrement(Rectangle r, int o, int d) {
-            return Math.max(28, r.height - 28);
-        }
     }
 
-    private static String escape(String value) {
-        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
-    private static String formatted(String value) {
-        String html = value.contains("<table") ? value : escape(value);
-        html =
-                html.replaceAll("(?m)^###? (.*)$", "<h3>$1</h3>")
-                        .replaceAll("\\*\\*(.*?)\\*\\*", "<b>$1</b>")
-                        .replaceAll("\\*(.*?)\\*", "<i>$1</i>")
-                        .replaceAll("_(.*?)_", "<i>$1</i>");
-        return "<p>" + html.replace("\n\n", "</p><p>").replace("\n", "<br>") + "</p>";
-    }
 }

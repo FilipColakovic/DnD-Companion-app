@@ -38,8 +38,7 @@ public final class BackgroundCatalog {
     }
 
     private static final List<Background> ALL =
-            BackgroundCatalog.DATA
-                    .lines()
+            java.util.Arrays.stream(BackgroundCatalog.DATA.split("\n"))
                     .filter(line -> !line.isBlank())
                     .map(
                             line -> {

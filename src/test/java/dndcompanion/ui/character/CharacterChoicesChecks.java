@@ -5,6 +5,7 @@ import dndcompanion.domain.character.CharacterSheet;
 import dndcompanion.domain.character.CharacterSheet.Ability;
 import dndcompanion.domain.character.CharacterSheet.Skill;
 import dndcompanion.domain.character.CharacterState;
+import dndcompanion.domain.character.ChoiceIds;
 import dndcompanion.domain.character.PlaySession;
 import dndcompanion.domain.character.PlayState;
 import dndcompanion.domain.character.SorcererRules;
@@ -146,6 +147,11 @@ public final class CharacterChoicesChecks {
                     SpellSelection selection = new SpellSelection();
                     selection.setCharacter(3, SorcererRules.Subclass.WILD_MAGIC, Species.HUMAN);
                     PlaySession session = new PlaySession(selection);
+                    session.setSheet(
+                            session.sheet()
+                                    .withChoice(
+                                            ChoiceIds.STARTING_LANGUAGES,
+                                            List.of("Elvish", "Draconic")));
                     CharacterChoicesPanel panel = new CharacterChoicesPanel(session);
                     session.addListener(panel::refresh);
                     selection.addChangeListener(panel::refresh);

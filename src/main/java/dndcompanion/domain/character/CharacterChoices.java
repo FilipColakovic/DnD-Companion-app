@@ -310,6 +310,7 @@ public final class CharacterChoices {
 
     public static List<Choice> required(CharacterSheet sheet, Species species, Set<String> feats) {
         List<Choice> list = new ArrayList<>();
+        list.add(LanguageRules.STARTING);
         if (ClassProgression.classId(sheet) == ClassId.FIGHTER) {
             int level =
                     ClassProgression.decode(sheet.choice("class.progression").getFirst()).level();
@@ -632,6 +633,12 @@ public final class CharacterChoices {
     }
 
     public static void validateStored(String id, String value) {
+        if (id.startsWith("unassigned.")) {
+            CharacterSheet.Ability.valueOf(id.substring("unassigned.".length()));
+            if (!value.isEmpty() && !value.equals("yes"))
+                throw new IllegalArgumentException("Invalid ability assignment.");
+            return;
+        }
         if (id.equals("human.feat.scoped")) {
             if (!value.isEmpty() && !Set.of("Skilled", "Magic Initiate").contains(value))
                 throw new IllegalArgumentException("Invalid scoped Human feat.");
@@ -732,6 +739,7 @@ public final class CharacterChoices {
                 new ArrayList<>(
                         List.of(
                                 BACKGROUND,
+                                LanguageRules.STARTING,
                                 SORCERER_SKILLS,
                                 ELF_SKILL,
                                 HUMAN_SKILL,

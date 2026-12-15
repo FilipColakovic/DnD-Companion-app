@@ -63,7 +63,6 @@ public final class GrimoirePanel extends JPanel implements LiveView {
 
     private final CharacterSummary summary;
     private final JCheckBox lock = new JCheckBox("Lock saved character");
-    private final JCheckBox dark = new JCheckBox("Dark theme");
     private final JComboBox<Integer> size = new JComboBox<>(new Integer[] {12, 14, 16, 18});
     private final JButton restore;
     private final java.beans.PropertyChangeListener stateListener = event -> refresh();
@@ -126,8 +125,31 @@ public final class GrimoirePanel extends JPanel implements LiveView {
                     }
                 });
         JButton characterNavigation = navigation.get(CHARACTER);
-        characterNavigation.setLayout(new BorderLayout());
-        characterNavigation.add(pendingDecisions, BorderLayout.EAST);
+        JPanel characterRow =
+                new JPanel(null) {
+                    @Override
+                    public Dimension getPreferredSize() {
+                        return characterNavigation.getPreferredSize();
+                    }
+
+                    @Override
+                    public void doLayout() {
+                        characterNavigation.setBounds(0, 0, getWidth(), getHeight());
+                        Dimension alert = pendingDecisions.getPreferredSize();
+                        pendingDecisions.setBounds(
+                                getWidth() - alert.width - 16,
+                                (getHeight() - alert.height) / 2,
+                                alert.width,
+                                alert.height);
+                    }
+                };
+        characterRow.setOpaque(false);
+        GridBagConstraints characterConstraints =
+                ((GridBagLayout) nav.getLayout()).getConstraints(characterNavigation);
+        nav.remove(characterNavigation);
+        characterRow.add(pendingDecisions);
+        characterRow.add(characterNavigation);
+        nav.add(characterRow, characterConstraints);
         nav.setBorder(
                 BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(2, 0, 0, 0, AppStyle.LINE),
@@ -158,18 +180,6 @@ public final class GrimoirePanel extends JPanel implements LiveView {
         restore.setToolTipText(
                 "Return inputs, spell choices and resources to the protected checkpoint");
         preferenceRow(preferences, restore);
-        AppStyle.roundButton(dark);
-        dark.setName("dark-mode");
-        dark.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        dark.setToolTipText("Use charcoal or cream Bauhaus surfaces in every open window");
-        dark.addActionListener(
-                e -> {
-                    if (!updating) {
-                        playSession()
-                                .appearance(dark.isSelected(), (Integer) size.getSelectedItem());
-                    }
-                });
-        preferenceRow(preferences, dark);
         JPanel fontRow = AppStyle.section(new BorderLayout(10, 0));
         fontRow.add(AppStyle.label("Text size", 12, false), BorderLayout.CENTER);
         size.setName("text-size");
@@ -179,8 +189,7 @@ public final class GrimoirePanel extends JPanel implements LiveView {
         size.addActionListener(
                 e -> {
                     if (!updating) {
-                        playSession()
-                                .appearance(dark.isSelected(), (Integer) size.getSelectedItem());
+                        playSession().appearance((Integer) size.getSelectedItem());
                     }
                 });
         preferenceRow(preferences, fontRow);
@@ -252,7 +261,7 @@ public final class GrimoirePanel extends JPanel implements LiveView {
         updating = true;
         try {
             CharacterState state = snapshot();
-            AppStyle.appearance(state.play().dark(), state.play().textSize());
+            AppStyle.appearance(state.play().textSize());
             int remaining = playSession().pendingDecisions();
             pendingDecisions.setVisible(remaining > 0);
             pendingDecisions.setToolTipText(
@@ -264,7 +273,6 @@ public final class GrimoirePanel extends JPanel implements LiveView {
             navigation.get(METAMAGIC).setVisible(playSession().sorcerer());
             lock.setSelected(character.isSaveLocked());
             restore.setEnabled(character.isSaveLocked());
-            dark.setSelected(state.play().dark());
             size.setSelectedItem(state.play().textSize());
             sheetEditor.refresh();
             AppStyle.applyAppearance(this);

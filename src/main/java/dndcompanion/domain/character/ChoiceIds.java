@@ -24,6 +24,7 @@ public final class ChoiceIds {
     public static final String GOLIATH_ANCESTRY = "goliath.ancestry";
     public static final String HUMAN_FEAT = "human.feat";
     public static final String HUMAN_SKILL = "human.skill";
+    public static final String STARTING_LANGUAGES = "languages.standard";
     public static final String SORCERER_SKILLS = "sorcerer.skills";
 
     public static String feat(String name) {

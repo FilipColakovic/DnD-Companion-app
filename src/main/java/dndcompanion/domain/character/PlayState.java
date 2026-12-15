@@ -259,7 +259,7 @@ public record PlayState(
                 CharacterSheet.defaults());
     }
 
-    public String encode() {
+    public Properties properties() {
         Properties p = new Properties();
         p.setProperty(
                 "slots",
@@ -279,9 +279,13 @@ public record PlayState(
         speciesUses.forEach((name, n) -> p.setProperty("species." + name, "" + n));
         feats.forEach((name, notes) -> p.setProperty("feat." + name, notes));
         sheet.values().forEach((key, value) -> p.setProperty("sheet." + key, value));
+        return p;
+    }
+
+    public String encode() {
         try {
             StringWriter writer = new StringWriter();
-            p.store(writer, null);
+            properties().store(writer, null);
             return writer.toString();
         } catch (IOException e) {
             throw new UncheckedIOException(e);

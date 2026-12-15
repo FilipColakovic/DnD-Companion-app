@@ -70,7 +70,7 @@ final class FeatActionService {
                                         c.id().equals("feat." + feat + ".ability")
                                                 && !c.complete(sheet)))
             return new FeatResult("Choose this feat's ability increase in Character first.", "");
-        int pb = 2 + (session.selection().level() - 1) / 4;
+        int pb = ClassRules.proficiency(session.selection().level());
         int modifier =
                 CharacterSheet.modifier(
                         session.effectiveScore(FeatEffects.ability(sheet, feat), charisma));

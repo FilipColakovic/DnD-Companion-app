@@ -75,7 +75,7 @@ Musket|true|12|Piercing|Ranged Loading Two-Handed|Slow
 Pistol|true|10|Piercing|Ranged Loading|Vex
 """;
     private static final List<Weapon> WEAPONS =
-            DATA.lines()
+            java.util.Arrays.stream(DATA.split("\n"))
                     .map(
                             s -> {
                                 String[] p = s.split("\\|", -1);
@@ -88,10 +88,6 @@ Pistol|true|10|Piercing|Ranged Loading|Vex
                                         p[5]);
                             })
                     .toList();
-
-    public static List<Armor> armor() {
-        return ARMOR;
-    }
 
     public static List<Weapon> weapons() {
         return WEAPONS;
@@ -122,6 +118,10 @@ Pistol|true|10|Piercing|Ranged Loading|Vex
     }
 
     public static int ac(CharacterSheet sheet, Set<String> feats, int dexterity) {
+        return ac(sheet, feats, dexterity, false);
+    }
+
+    static int ac(CharacterSheet sheet, Set<String> feats, int dexterity, boolean mageArmor) {
         if (sheet.field(CharacterSheet.Field.AC_OVERRIDE) > 0)
             return sheet.field(CharacterSheet.Field.AC_OVERRIDE);
         Armor armor = worn(sheet);
@@ -131,7 +131,8 @@ Pistol|true|10|Piercing|Ranged Loading|Vex
                                 && dexterity >= 16
                         ? 3
                         : armor.dexCap();
-        return armor.ac()
+        int base = mageArmor && armor.category().equals("None") ? 13 : armor.ac();
+        return base
                 + (cap == 0 ? 0 : Math.min(cap, CharacterSheet.modifier(dexterity)))
                 + (shield(sheet) ? 2 : 0)
                 + (!armor.category().equals("None") && feats.contains("Defense") ? 1 : 0);

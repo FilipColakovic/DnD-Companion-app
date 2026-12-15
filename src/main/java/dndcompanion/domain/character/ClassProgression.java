@@ -5,7 +5,10 @@ import java.util.List;
 /** Collection-shaped storage is ready for multiclass; only one class is currently supported. */
 public record ClassProgression(ClassId classId, int level, String subclass) {
     public ClassProgression {
-        if (classId == null || !classId.supported() || level < 1 || level > 20)
+        if (classId == null
+                || !classId.supported()
+                || level < RuleLimits.MIN_LEVEL
+                || level > RuleLimits.MAX_LEVEL)
             throw new IllegalArgumentException("Choose a supported single class and level 1–20.");
         if (classId == ClassId.SORCERER) SorcererRules.Subclass.valueOf(subclass);
         else if (!"CHAMPION".equals(subclass))

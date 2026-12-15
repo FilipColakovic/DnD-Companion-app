@@ -238,7 +238,8 @@ public final class FeatCombatPanel extends JPanel {
                         : CharacterSheet.modifier(
                                         session.effectiveScore(ability, charisma.getAsInt()))
                                 + (session.saveProficiency(ability)
-                                        ? 2 + (session.selection().level() - 1) / 4
+                                        ? dndcompanion.domain.character.ClassRules.proficiency(
+                                                session.selection().level())
                                         : 0);
         if (death
                 && !session.sorcerer()

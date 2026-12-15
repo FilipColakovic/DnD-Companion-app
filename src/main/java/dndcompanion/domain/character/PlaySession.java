@@ -17,6 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Shared live resource model. Failed casts validate fully before spending anything. */
 public final class PlaySession {
     private boolean mageHandCast;
+    private static final String MAGE_ARMOR = "effect:Mage Armor";
     private final SpellSelection selection;
     private final Runnable selectionListener = this::selectionChanged;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
@@ -115,6 +116,7 @@ public final class PlaySession {
         Objects.requireNonNull(sheet);
         if (this.sheet.equals(sheet)) return;
         this.sheet = sheet;
+        if (!EquipmentRules.worn(sheet).category().equals("None")) speciesUses.remove(MAGE_ARMOR);
         changed();
     }
 
@@ -250,7 +252,8 @@ public final class PlaySession {
                             ability,
                             effectiveScore(ability, sheet.score(CharacterSheet.Ability.CHA, 10)));
         for (var skill : CharacterSheet.Skill.values())
-            if (dependentExpertise(skill)) effective = effective.withSkill(skill, 2);
+            if (dependentExpertise(skill))
+                effective = effective.withSkill(skill, Proficiency.EXPERTISE);
         return effective;
     }
 
@@ -273,7 +276,16 @@ public final class PlaySession {
 
     public int armorClass(int charisma) {
         return EquipmentRules.ac(
-                sheet, feats().keySet(), effectiveScore(CharacterSheet.Ability.DEX, charisma));
+                sheet, feats().keySet(), effectiveScore(CharacterSheet.Ability.DEX, charisma),
+                mageArmorActive());
+    }
+
+    public boolean mageArmorActive() {
+        return speciesUses.containsKey(MAGE_ARMOR);
+    }
+
+    public void endMageArmor() {
+        if (speciesUses.remove(MAGE_ARMOR) != null) changed();
     }
 
     public int speed() {
@@ -293,7 +305,10 @@ public final class PlaySession {
     }
 
     public int remainingFeatUses(FeatActions.Action action) {
-        int maximum = action.dailyUses() < 0 ? 2 + (selection.level() - 1) / 4 : action.dailyUses();
+        int maximum =
+                action.dailyUses() < 0
+                        ? ClassRules.proficiency(selection.level())
+                        : action.dailyUses();
         return maximum == 0
                 ? Integer.MAX_VALUE
                 : Math.max(0, maximum - speciesUses.getOrDefault(FeatActions.key(action), 0));
@@ -380,6 +395,50 @@ public final class PlaySession {
                         + " HP (limited by maximum HP)");
     }
 
+    /** Validate against current grants, including changes made while this form was open. */
+    public String confirmChoice(String id, List<String> values) {
+        var choice =
+                requiredChoices().stream().filter(c -> c.id().equals(id)).findFirst().orElse(null);
+        if (choice == null || !choice.prerequisitesMet() || !choice.accepts(values))
+            return "Complete the required choices first.";
+        if (values.stream().anyMatch(value -> !proficiencyOptionAvailable(id, value)))
+            return "Choose a proficiency you do not already have.";
+        if (id.equals(ChoiceIds.HUMAN_FEAT)) {
+            var feat = FeatCatalog.named(values.getFirst());
+            if (!feat.repeatable() && feats.containsKey(feat.name()))
+                return "Already recorded; choose a different Origin feat.";
+            if (!feat.repeatable() && backgroundFeat(feat.name()))
+                return "Already granted by your background; choose a different Origin feat.";
+        }
+        CharacterSheet updated = sheet.withChoice(choice.id(), values);
+        if (choice.id().equals(ChoiceIds.HUMAN_FEAT)
+                && !values.equals(sheet.choice(ChoiceIds.HUMAN_FEAT))
+                && Set.of("Skilled", "Magic Initiate").contains(values.getFirst()))
+            updated = updated.withChoice("human.feat.scoped", values);
+        if (choice.id().equals(ChoiceIds.FEAT_KEEN_MIND)
+                || choice.id().equals(ChoiceIds.FEAT_OBSERVANT)) {
+            var skill =
+                    Arrays.stream(CharacterSheet.Skill.values())
+                            .filter(item -> item.label.equals(values.getFirst()))
+                            .findFirst()
+                            .orElseThrow();
+            String feat = choice.id().substring(5);
+            updated =
+                    updated.withChoice(
+                            choice.id() + ".tier",
+                            List.of(
+                                    skillTierExcluding(skill, feat) > 0
+                                            ? "Expertise"
+                                            : "Proficiency"));
+        }
+        if (choice.id().equals(ChoiceIds.FEAT_MAGIC_INITIATE_LIST))
+            updated =
+                    updated.withChoice(ChoiceIds.FEAT_MAGIC_INITIATE_CANTRIPS, List.of())
+                            .withChoice(ChoiceIds.FEAT_MAGIC_INITIATE_SPELL, List.of());
+        setSheet(updated);
+        return "";
+    }
+
     public int pendingDecisions() {
         return (int) requiredChoices().stream().filter(choice -> !choice.complete(sheet)).count();
     }
@@ -434,8 +493,46 @@ public final class PlaySession {
                 effectiveScore(skill.ability, charisma), proficiency, skillTier(skill));
     }
 
+    public String rollSkill(
+            CharacterSheet.Skill skill,
+            boolean impersonating,
+            boolean hiding,
+            java.util.random.RandomGenerator random) {
+        int bonus = skillBonus(skill, sheet.score(CharacterSheet.Ability.CHA, 10));
+        var active = feats().keySet();
+        boolean advantage =
+                !sorcerer() && selection.level() >= 3 && skill == CharacterSheet.Skill.ATHLETICS
+                        || active.contains("Actor")
+                                && impersonating
+                                && (skill == CharacterSheet.Skill.DECEPTION
+                                        || skill == CharacterSheet.Skill.PERFORMANCE)
+                        || active.contains("Skulker")
+                                && hiding
+                                && skill == CharacterSheet.Skill.STEALTH;
+        int die = random.nextInt(1, 21);
+        int second = advantage ? random.nextInt(1, 21) : die;
+        return skill.label
+                + " check: d20 ["
+                + die
+                + (advantage ? ", " + second + " \u00b7 Advantage" : "")
+                + "] "
+                + String.format("%+d", bonus)
+                + " = "
+                + (Math.max(die, second) + bonus);
+    }
+
+    public String trainingNotes() {
+        return !sorcerer() && !sheet.values().containsKey("note.TRAINING")
+                ? "Simple and martial weapons; all armor and shields"
+                : sheet.note(CharacterSheet.Note.TRAINING);
+    }
+
     public List<String> grantedTools() {
         return grants().tools();
+    }
+
+    public List<String> languages() {
+        return LanguageRules.known(sheet);
     }
 
     public String featConfiguration(String name) {
@@ -465,13 +562,16 @@ public final class PlaySession {
                 .orElse(false);
     }
 
-    public CharacterSheet.Ability spellcastingAbility(SpellCatalog.Spell spell) {
-        boolean classSpell =
-                sorcerer()
+    public boolean sorcererSpell(SpellCatalog.Spell spell) {
+        return sorcerer()
                         && (SpellCatalog.alwaysPrepared(
                                         spell, selection.level(), selection.subclass())
                                 || selection.chosenSpells().contains(spell.name())
                                         && spell.sorcererSpell());
+    }
+
+    public CharacterSheet.Ability spellcastingAbility(SpellCatalog.Spell spell) {
+        boolean classSpell = sorcererSpell(spell);
         if (!classSpell && selection.featSpell(spell))
             return featSpellGrants().stream()
                     .filter(g -> g.spell().equals(spell.name()))
@@ -640,10 +740,6 @@ public final class PlaySession {
         listeners.forEach(Runnable::run);
     }
 
-    public void characterChanged() {
-        changed();
-    }
-
     public SpellSelection selection() {
         return selection;
     }
@@ -787,7 +883,10 @@ public final class PlaySession {
         if (spell.level() == 0 || !selection.speciesSpell(spell)) {
             return 0;
         }
-        int max = selection.species() == Species.FOREST_GNOME ? 2 + (selection.level() - 1) / 4 : 1;
+        int max =
+                selection.species() == Species.FOREST_GNOME
+                        ? ClassRules.proficiency(selection.level())
+                        : 1;
         return Math.max(
                 0,
                 max - speciesUses.getOrDefault(selection.species().name() + ":" + spell.name(), 0));
@@ -847,7 +946,7 @@ public final class PlaySession {
                         remainingPoints());
         String error = CastingRules.validate(spell, spell.level(), true, options, context);
         if (!error.isEmpty()) return error;
-        error = equipmentCastingError();
+        error = equipmentCastingError(spell);
         if (!error.isEmpty()) return error;
         points += metamagicCost(options);
         lastCastDetails = "";
@@ -858,10 +957,21 @@ public final class PlaySession {
                             : "feat:" + source + ":" + spell.name(),
                     1,
                     Integer::sum);
-        if (SpellDetails.forSpell(spell).concentration()) concentration = spell.name();
-        if (spell.name().equals("Mage Hand")) mageHandCast = true;
+        applySpellEffects(spell);
         changed();
         return "";
+    }
+
+    private void applySpellEffects(SpellCatalog.Spell spell) {
+        if (SpellDetails.forSpell(spell).concentration()) concentration = spell.name();
+        if (spell.name().equals("Mage Hand")) mageHandCast = true;
+        if (spell.name().equals("Mage Armor")) speciesUses.put(MAGE_ARMOR, 1);
+    }
+
+    private String equipmentCastingError(SpellCatalog.Spell spell) {
+        if (spell.name().equals("Mage Armor") && !EquipmentRules.worn(sheet).category().equals("None"))
+            return "Remove worn armor before casting Mage Armor on yourself.";
+        return equipmentCastingError();
     }
 
     public String equipmentCastingError() {
@@ -883,8 +993,7 @@ public final class PlaySession {
 
     public String cast(
             SpellCatalog.Spell spell, int slot, boolean speciesFree, Set<Metamagic> options) {
-        return cast(
-                spell, slot, speciesFree, options, java.util.random.RandomGenerator.getDefault());
+        return cast(spell, slot, speciesFree, options, new java.util.Random());
     }
 
     public String cast(
@@ -906,7 +1015,7 @@ public final class PlaySession {
                         remainingPoints());
         String error = CastingRules.validate(spell, slot, speciesFree, requested, context);
         if (!error.isEmpty()) return error;
-        error = equipmentCastingError();
+        error = equipmentCastingError(spell);
         if (!error.isEmpty()) return error;
         int cost = metamagicCost(requested);
         lastCastDetails = "";
@@ -926,18 +1035,20 @@ public final class PlaySession {
                 } else slots[slot - 1]++;
             }
         }
-        if (SpellDetails.forSpell(spell).concentration()) {
-            concentration = spell.name();
-        }
-        if (spell.name().equals("Mage Hand")) mageHandCast = true;
+        applySpellEffects(spell);
         changed();
         return "";
     }
 
+    /** Retain legacy snapshot metadata; the application no longer applies a dark palette. */
     public void appearance(boolean dark, int textSize) {
         this.dark = dark;
         this.textSize = textSize;
         changed();
+    }
+
+    public void appearance(int textSize) {
+        appearance(false, textSize);
     }
 
     public String rollInitiative(int charisma, java.util.random.RandomGenerator random) {
@@ -947,7 +1058,7 @@ public final class PlaySession {
                         CharacterSheet.modifier(
                                         effectiveScore(CharacterSheet.Ability.DEX, charisma))
                                 + (feats().containsKey("Alert")
-                                        ? 2 + (selection.level() - 1) / 4
+                                        ? ClassRules.proficiency(selection.level())
                                         : 0);
         boolean advantage = !sorcerer() && selection.level() >= 3;
         int second = advantage ? random.nextInt(1, 21) : die;

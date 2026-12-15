@@ -37,7 +37,7 @@ public final class FeatCombatRules {
                         ? Math.max(weapon.properties().contains("Finesse") ? str : dex, dex)
                         : str;
         int modifier = CharacterSheet.modifier(score),
-                pb = 2 + (session.selection().level() - 1) / 4;
+                pb = ClassRules.proficiency(session.selection().level());
         int attack =
                 modifier
                         + (context.unarmed()
@@ -137,7 +137,7 @@ public final class FeatCombatRules {
                 && feats.contains("Heavy Armor Master")
                 && EquipmentRules.worn(session.sheet()).category().equals("Heavy")
                 && Set.of("Bludgeoning", "Piercing", "Slashing").contains(type))
-            reduced = Math.max(0, reduced - (2 + (session.selection().level() - 1) / 4));
+            reduced = Math.max(0, reduced - ClassRules.proficiency(session.selection().level()));
         boolean resistance =
                 feats.contains("Boon of Energy Resistance")
                                 && session.sheet()

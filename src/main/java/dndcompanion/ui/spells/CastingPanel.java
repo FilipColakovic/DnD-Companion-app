@@ -10,6 +10,7 @@ import dndcompanion.domain.spells.SpellDetails;
 import dndcompanion.domain.spells.SpellMechanics;
 import dndcompanion.ui.common.AppStyle;
 import dndcompanion.ui.common.LiveView;
+import dndcompanion.ui.common.ScrollablePanel;
 import dndcompanion.ui.common.TextUpdates;
 
 import java.awt.BorderLayout;
@@ -44,7 +45,6 @@ import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
-import javax.swing.Scrollable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.text.JTextComponent;
 
@@ -829,8 +829,9 @@ public final class CastingPanel extends JPanel implements LiveView {
         }
     }
 
-    private static final class Column extends JPanel implements Scrollable {
+    private static final class Column extends ScrollablePanel {
         Column() {
+            super(null, null, 28);
             setLayout(new javax.swing.BoxLayout(this, javax.swing.BoxLayout.Y_AXIS));
             setOpaque(false);
         }
@@ -859,28 +860,8 @@ public final class CastingPanel extends JPanel implements LiveView {
         }
 
         @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
-            return 28;
-        }
-
-        @Override
         public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
             return visible.height - 28;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
         }
     }
 }

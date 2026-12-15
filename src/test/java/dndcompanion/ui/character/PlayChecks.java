@@ -230,16 +230,20 @@ public final class PlayChecks {
                     panel.playSession().setRemainingSlots(3, 0);
                     panel.playSession().appearance(true, 18);
                     check(
-                            panel.snapshot().play().dark()
+                            panel.snapshot().play().textSize() == 18
+                                    && !AppStyle.isDark()
                                     && panel.saveStatusText()
                                             .equals("Experimenting · save protected"),
-                            "Save status includes resource and theme experiments");
-                    preview(workspace, "target/play-dark-preview.png", 1000);
+                            "Text-size/resource experiments remain tracked while legacy theme flags"
+                                + " are ignored");
+                    preview(workspace, "target/play-legacy-appearance-preview.png", 1000);
                     workspace.restore(saved);
                     check(
                             panel.snapshot().equals(saved)
-                                    && AppStyle.isDark() == saved.play().dark(),
-                            "Restore includes resources, Metamagic and appearance");
+                                    && !AppStyle.isDark()
+                                    && AppStyle.textSize() == saved.play().textSize(),
+                            "Restore includes resources, Metamagic and text size while retaining"
+                                + " the light palette");
                     panel.playSession().appearance(false, 14);
                     preview(workspace, "target/play-light-preview.png", 920);
                     CastingPanel casting = new CastingPanel(panel.playSession(), () -> 17);

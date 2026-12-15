@@ -8,10 +8,12 @@ import dndcompanion.ui.common.LiveView;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Graphics;
-import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.LayoutManager;
 import java.awt.Point;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +48,7 @@ public final class FeatsPanel extends JPanel implements LiveView {
             context = AppStyle.mono("", 10);
     private final JLabel message =
             AppStyle.label("Feat choices and notes save with your character.", 11, false);
-    private final JPanel list = new FeatComponents.WidthPanel(new GridBagLayout());
+    private final JPanel list = new FeatComponents.WidthPanel(new SectionLayout());
     private final JPanel inspectors = new FeatComponents.WidthPanel(new BorderLayout());
     private final JScrollPane inspectorScroll = FeatComponents.scroll(inspectors);
     private final Map<String, FeatCard> cards = new LinkedHashMap<>();
@@ -97,7 +99,7 @@ public final class FeatsPanel extends JPanel implements LiveView {
         JScrollPane library = FeatComponents.scroll(list);
         JSplitPane split =
                 new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, library, inspectorScroll) {
-                    private int previousWidth = -1;
+                    private int previousWidth = -1, previousHeight = -1;
 
                     @Override
                     public void doLayout() {
@@ -109,7 +111,10 @@ public final class FeatsPanel extends JPanel implements LiveView {
                             setOrientation(desired);
                             previousWidth = -1;
                         }
-                        if (previousWidth != getWidth()) {
+                        if (previousWidth != getWidth()
+                                || (desired == JSplitPane.VERTICAL_SPLIT
+                                        && previousHeight != getHeight())) {
+                            previousHeight = getHeight();
                             setDividerLocation(
                                     desired == JSplitPane.VERTICAL_SPLIT
                                             ? Math.max(120, getHeight() / 2)
@@ -153,6 +158,43 @@ public final class FeatsPanel extends JPanel implements LiveView {
         showCatalog(false);
         inspect(focused);
         refresh();
+    }
+
+    /** Measure each heading and grid at viewport width before asking for wrapped card heights. */
+    private static final class SectionLayout implements LayoutManager {
+        @Override
+        public void addLayoutComponent(String name, Component child) {}
+
+        @Override
+        public void removeLayoutComponent(Component child) {}
+
+        @Override
+        public Dimension minimumLayoutSize(Container parent) {
+            return new Dimension(0, 0);
+        }
+
+        @Override
+        public Dimension preferredLayoutSize(Container parent) {
+            return measure(parent, false);
+        }
+
+        @Override
+        public void layoutContainer(Container parent) {
+            measure(parent, true);
+        }
+
+        private Dimension measure(Container parent, boolean position) {
+            int width = parent.getWidth() > 0 ? parent.getWidth() : 420;
+            int y = 0;
+            for (Component child : parent.getComponents()) {
+                if (!child.isVisible()) continue;
+                child.setSize(width, child.getHeight());
+                int height = child.getPreferredSize().height;
+                if (position) child.setBounds(0, y, width, height);
+                y += height + 8;
+            }
+            return new Dimension(width, y);
+        }
     }
 
     private static JPanel tile(String title, JLabel value) {
@@ -225,7 +267,8 @@ public final class FeatsPanel extends JPanel implements LiveView {
             int next = FeatCatalog.nextMilestone(state);
             count.setText(String.format("%02d SELECTED", session.feats().size()));
             milestone.setText(next == 0 ? "COMPLETE" : "LV " + next);
-            context.setText(state.subclass() + " · LEVEL " + state.level());
+            context.setText(
+                    state.classes().getFirst().subclassLabel() + " · LEVEL " + state.level());
             cards.values().forEach(card -> card.refresh(state));
             visible = filters.filtered(state);
             List<String> signature =
@@ -250,14 +293,13 @@ public final class FeatsPanel extends JPanel implements LiveView {
                             BorderFactory.createCompoundBorder(
                                     BorderFactory.createMatteBorder(0, 0, 1, 0, AppStyle.LINE),
                                     new EmptyBorder(6, 0, 6, 0)));
-                    FeatComponents.row(list, label);
+                    list.add(label);
                     JPanel grid = FeatComponents.cardGrid();
                     for (FeatCatalog.Feat feat : section) grid.add(cards.get(feat.name()));
-                    FeatComponents.row(list, grid);
+                    list.add(grid);
                 }
                 if (visible.isEmpty())
-                    FeatComponents.row(
-                            list, AppStyle.label("No feats match these filters.", 13, false));
+                    list.add(AppStyle.label("No feats match these filters.", 13, false));
                 list.revalidate();
                 list.repaint();
             }

@@ -63,7 +63,10 @@ public final class HitPointRules {
             SorcererRules.Subclass subclass,
             boolean tough,
             boolean fortitude) {
-        if (level < 1 || level > 20 || constitution < 1 || constitution > 30)
+        if (level < RuleLimits.MIN_LEVEL
+                || level > RuleLimits.MAX_LEVEL
+                || constitution < RuleLimits.MIN_ABILITY_SCORE
+                || constitution > RuleLimits.MAX_ABILITY_SCORE)
             throw new IllegalArgumentException("Invalid level or Constitution");
         int modifier = CharacterSheet.modifier(constitution);
         int first = 6 + modifier,

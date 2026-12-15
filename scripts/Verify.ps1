@@ -8,30 +8,11 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $projectRoot
 try {
-    if (-not $JavaHome) { $JavaHome = $env:JAVA_HOME }
-    if ($JavaHome) {
-        $java = Join-Path $JavaHome 'bin/java.exe'
-        $javac = Join-Path $JavaHome 'bin/javac.exe'
-    } else {
-        $java = (Get-Command java -ErrorAction SilentlyContinue).Source
-        $javac = (Get-Command javac -ErrorAction SilentlyContinue).Source
-        if (-not $java -or -not $javac) {
-            throw 'JDK 25 is missing from PATH. Pass -JavaHome or set JAVA_HOME to a complete JDK 25.'
-        }
-    }
-    if (-not (Test-Path $java) -or -not (Test-Path $javac)) {
-        throw 'A complete JDK 25 is required. Pass -JavaHome or set JAVA_HOME.'
-    }
-    $compilerVersion = & $javac -version 2>&1
-    if ($LASTEXITCODE -ne 0 -or "$compilerVersion" -notmatch '^javac 25(?:\.|$)') {
-        throw "JDK 25 is required; found $compilerVersion."
-    }
-    $ErrorActionPreference = 'Continue'
-    $runtimeVersion = (& $java -version 2>&1 | Out-String)
-    $ErrorActionPreference = 'Stop'
-    if ($LASTEXITCODE -ne 0 -or $runtimeVersion -notmatch 'version "25(?:\.|\")') {
-        throw 'The Java runtime must also be version 25.'
-    }
+    . (Join-Path $PSScriptRoot 'BuildSupport.ps1')
+    $toolchain = Get-ProjectJava -JavaHome $JavaHome
+    $java = $toolchain.Java
+    $javac = $toolchain.Javac
+    $compilerVersion = $toolchain.Version
     $output = Join-Path $projectRoot 'target/verification'
     $classes = Join-Path $output 'classes'
     $resolvedClasses = [System.IO.Path]::GetFullPath($classes)
@@ -41,30 +22,13 @@ try {
     }
     if (Test-Path $resolvedClasses) { Remove-Item -LiteralPath $resolvedClasses -Recurse -Force }
     New-Item -ItemType Directory -Force $classes | Out-Null
-    [xml]$pom = Get-Content pom.xml
-    foreach ($runtime in $pom.project.dependencies.dependency) {
-        if ($runtime.scope -in @('test','provided')) { continue }
-        $version = [string]$runtime.version
-        $artifact = [string]$runtime.artifactId
-        $groupPath = ([string]$runtime.groupId).Replace('.', '/')
-        $dependency = Join-Path $projectRoot "target/dependency/$artifact-$version.jar"
-        if (Test-Path $dependency) { continue }
-        New-Item -ItemType Directory -Force (Split-Path $dependency) | Out-Null
-        $cached = Join-Path $env:USERPROFILE ".m2/repository/$groupPath/$artifact/$version/$artifact-$version.jar"
-        if (Test-Path $cached) { Copy-Item $cached $dependency }
-        else {
-            Write-Host "Downloading $artifact $version..."
-            Invoke-WebRequest "https://repo.maven.apache.org/maven2/$groupPath/$artifact/$version/$artifact-$version.jar" -OutFile "$dependency.download"
-            Move-Item -LiteralPath "$dependency.download" -Destination $dependency
-        }
-    }
-    $runtimeClasspath = ((@($pom.project.dependencies.dependency | Where-Object { $_.scope -notin @('test','provided') } | ForEach-Object { Join-Path $projectRoot "target/dependency/$($_.artifactId)-$($_.version).jar" })) -join ';')
+    $runtimeClasspath = (@(Get-ProjectDependencies -ProjectRoot $projectRoot) -join ';')
     $sources = @(Get-ChildItem src/main/java,src/test/java -Recurse -Filter *.java | ForEach-Object FullName)
     Write-Host "Compiling $($sources.Count) sources with $compilerVersion..."
     & $javac -encoding UTF-8 -cp $runtimeClasspath -d $classes $sources
     if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
     Copy-Item src/main/resources/* $classes -Recurse -Force
-    $headlessChecks = @('SorcererChecks','PlayChecks','SpellBookChecks','SpeciesChecks','GrimoireChecks','DamageDiceChecks','SpellRulesChecks','CharacterStoreChecks','SpellRepositoryChecks','CleanupRulesChecks','FeatEffectsChecks','FeatRemovalChecks','FighterChecks','RosterStoreChecks')
+    $headlessChecks = @('SorcererChecks','PlayChecks','SpellBookChecks','SpeciesChecks','GrimoireChecks','DamageDiceChecks','SpellRulesChecks','CharacterStoreChecks','SpellRepositoryChecks','CleanupRulesChecks','FeatEffectsChecks','FeatRemovalChecks','FighterChecks','RosterStoreChecks','LaunchPathChecks')
     $failed = @()
     $passed = 0
     $skipped = 0

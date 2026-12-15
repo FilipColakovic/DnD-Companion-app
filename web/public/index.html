@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#f5eee3" />
+        <title>DnD Companion · Characters</title>
+        <link rel="icon" href="./app-icon.png" />
+        <link rel="stylesheet" href="./styles.css" />
+        <script type="module" src="./app.js"></script>
+    </head>
+    <body>
+        <header>
+            <button id="home" aria-label="Characters"><img src="app-icon.png" alt="" />DnD Companion</button>
+            <span class="edition">PHB 2024</span>
+            <button id="prefs" aria-label="Display settings">Aa</button>
+            <button type="button" id="sync" aria-live="polite" title="Check character sync" hidden></button>
+        </header>
+        <main id="app"><p>Loading character rules…</p></main>
+        <footer>
+            <span id="storage">Browser storage only</span> ·
+            <a href="SPELL_DATA_LICENSE.md">Spell credits &amp; licenses</a>
+        </footer>
+        <input id="upload" type="file" accept=".json,application/json" hidden />
+        <dialog aria-labelledby="modalTitle"></dialog>
+        <div role="status" id="status" hidden></div>
+    </body>
+</html>

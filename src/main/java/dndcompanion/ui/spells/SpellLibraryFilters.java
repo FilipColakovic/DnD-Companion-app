@@ -9,6 +9,7 @@ import dndcompanion.domain.spells.SpellCatalog;
 import dndcompanion.domain.spells.SpellDetails;
 import dndcompanion.domain.spells.SpellSelection;
 import dndcompanion.ui.common.AppStyle;
+import dndcompanion.ui.common.TextUpdates;
 import dndcompanion.ui.spells.SpellLibraryComponents.Wrap;
 
 import java.awt.BorderLayout;
@@ -26,8 +27,6 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 final class SpellLibraryFilters extends JPanel {
     private final SpellSelection selection;
@@ -109,21 +108,7 @@ final class SpellLibraryFilters extends JPanel {
         schools.get("All").setSelected(true);
         row(filters, schoolRow);
         add(filters);
-        search.getDocument()
-                .addDocumentListener(
-                        new DocumentListener() {
-                            public void insertUpdate(DocumentEvent e) {
-                                changed.run();
-                            }
-
-                            public void removeUpdate(DocumentEvent e) {
-                                changed.run();
-                            }
-
-                            public void changedUpdate(DocumentEvent e) {
-                                changed.run();
-                            }
-                        });
+        TextUpdates.onChange(search, changed);
     }
 
     boolean matches(SpellCatalog.Spell spell) {

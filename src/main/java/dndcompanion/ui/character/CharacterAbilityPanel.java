@@ -10,7 +10,6 @@ import dndcompanion.domain.character.CharacterSheet.Ability;
 import dndcompanion.domain.character.CharacterState;
 import dndcompanion.domain.character.PlaySession;
 import dndcompanion.domain.character.SorcererRules;
-import dndcompanion.ui.GrimoirePanel;
 import dndcompanion.ui.common.AppStyle;
 
 import java.awt.BorderLayout;
@@ -26,7 +25,6 @@ import javax.swing.border.EmptyBorder;
 final class CharacterAbilityPanel extends JPanel {
     private final PlaySession session;
     private final CharacterController editor;
-    private final GrimoirePanel workspace;
     private final EnumMap<Ability, JSpinner> scores = new EnumMap<>(Ability.class);
     private final EnumMap<Ability, JLabel> modifiers = new EnumMap<>(Ability.class),
             saves = new EnumMap<>(Ability.class);
@@ -37,7 +35,6 @@ final class CharacterAbilityPanel extends JPanel {
         setOpaque(false);
         session = bindings.session;
         editor = bindings.editor;
-        workspace = bindings.workspace;
         JPanel attributes = card("ABILITY ATTRIBUTES");
         JPanel matrix = new JPanel(new GridLayout(0, 2, 7, 7));
         matrix.setOpaque(false);
@@ -85,11 +82,7 @@ final class CharacterAbilityPanel extends JPanel {
         add(attributes);
     }
 
-    void refresh(
-            CharacterState state,
-            CharacterSheet sheet,
-            SorcererRules.Stats stats,
-            boolean restored) {
+    void refresh(CharacterState state, CharacterSheet sheet, SorcererRules.Stats stats) {
         dc.setText(Integer.toString(stats.spellSaveDc()));
         for (Ability ability : Ability.values()) {
             int score = sheet.score(ability, state.charisma()),

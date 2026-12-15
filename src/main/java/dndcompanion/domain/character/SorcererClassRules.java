@@ -31,8 +31,4 @@ public final class SorcererClassRules implements ClassRules {
         return SorcererRules.calculate(p.level(), 17, SorcererRules.Subclass.valueOf(p.subclass()))
                 .basePreparedSpells();
     }
-
-    public int hitDie() {
-        return 6;
-    }
 }

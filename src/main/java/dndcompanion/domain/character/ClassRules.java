@@ -19,8 +19,6 @@ public interface ClassRules {
 
     int prepared(ClassProgression progression);
 
-    int hitDie();
-
     default Preparation preparation() {
         return Preparation.NONE;
     }

@@ -86,7 +86,7 @@ public record CharacterSheet(Map<String, String> values) {
 
     private static void validate(String key, String value) {
         if (key.startsWith("ability.")) {
-            Ability ability = Ability.valueOf(key.substring(8));
+            Ability.valueOf(key.substring(8));
             range(Integer.parseInt(value), 1, 30);
         } else if (key.startsWith("upgrade.")) {
             Skill.valueOf(key.substring(8));
@@ -199,12 +199,6 @@ public record CharacterSheet(Map<String, String> values) {
 
     public int skillBonus(Skill skill, int charisma, int proficiency, Set<Skill> granted) {
         return SkillRules.bonus(score(skill.ability, charisma), proficiency, tier(skill, granted));
-    }
-
-    public int armorClass(int charisma) {
-        return field(Field.AC_OVERRIDE) > 0
-                ? field(Field.AC_OVERRIDE)
-                : 10 + modifier(score(Ability.DEX, charisma));
     }
 
     public int hitDieHealing(int die) {

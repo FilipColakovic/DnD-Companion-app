@@ -16,10 +16,14 @@ public final class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(
                 () -> {
-                    var application = new ApplicationController(Path.of("data"));
+                    var application = new ApplicationController(dataDirectory());
                     application.window().setVisible(true);
                     application.start();
                 });
+    }
+
+    static Path dataDirectory() {
+        return Path.of(System.getProperty("dndcompanion.dataDir", "data"));
     }
 
     /** Single-save compatibility entry point for existing window checks. */

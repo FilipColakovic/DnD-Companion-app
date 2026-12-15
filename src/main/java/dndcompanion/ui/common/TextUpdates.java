@@ -1,5 +1,7 @@
 package dndcompanion.ui.common;
 
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
 
 /**
@@ -7,6 +9,28 @@ import javax.swing.text.JTextComponent;
  */
 public final class TextUpdates {
     private TextUpdates() {}
+
+    public static void onChange(JTextComponent component, Runnable action) {
+        component
+                .getDocument()
+                .addDocumentListener(
+                        new DocumentListener() {
+                            @Override
+                            public void insertUpdate(DocumentEvent event) {
+                                action.run();
+                            }
+
+                            @Override
+                            public void removeUpdate(DocumentEvent event) {
+                                action.run();
+                            }
+
+                            @Override
+                            public void changedUpdate(DocumentEvent event) {
+                                action.run();
+                            }
+                        });
+    }
 
     public static void set(JTextComponent component, String value, boolean preserveSelection) {
         if (component.getText().equals(value)) return;

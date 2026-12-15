@@ -16,10 +16,6 @@ public final class FighterRules implements ClassRules {
         return 0;
     }
 
-    public int hitDie() {
-        return 10;
-    }
-
     public static int secondWind(int level) {
         return level >= 10 ? 4 : level >= 4 ? 3 : 2;
     }

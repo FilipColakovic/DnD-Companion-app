@@ -21,7 +21,6 @@ import java.awt.Window;
 
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
-import javax.swing.DefaultCellEditor;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.Icon;
 import javax.swing.JButton;
@@ -37,7 +36,6 @@ import javax.swing.JPopupMenu;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
@@ -69,18 +67,13 @@ public final class AppStyle {
     public static Color ACCENT = new Color(0x0055ff);
     public static Color GOLD = new Color(168, 96, 0);
     public static Color ERROR = new Color(173, 53, 60);
-    private static boolean dark;
     private static int textSize = 14;
     private static boolean windowStylingInstalled;
 
     private AppStyle() {}
 
     public static JPanel card(LayoutManager layout) {
-        return roundedPanel(layout, false);
-    }
-
-    public static JPanel surfacePanel(LayoutManager layout) {
-        return roundedPanel(layout, true);
+        return framedPanel(layout);
     }
 
     public static JPanel surfacePanel(LayoutManager layout, String role) {
@@ -91,10 +84,10 @@ public final class AppStyle {
     }
 
     private static Color surfaceColor(String role) {
-        if ("noteBlue".equals(role)) return dark ? new Color(0x293c60) : new Color(0xd3dcff);
-        if ("noteRed".equals(role)) return dark ? new Color(0x4f2d2c) : new Color(0xffdfdc);
-        if ("metamagicCard".equals(role)) return dark ? LOWEST : new Color(0xf8f5fc);
-        if ("metamagicActive".equals(role)) return dark ? new Color(0x494024) : new Color(0xffefb3);
+        if ("noteBlue".equals(role)) return new Color(0xd3dcff);
+        if ("noteRed".equals(role)) return new Color(0xffdfdc);
+        if ("metamagicCard".equals(role)) return new Color(0xf8f5fc);
+        if ("metamagicActive".equals(role)) return new Color(0xffefb3);
         if ("badgeRed".equals(role)) return new Color(0xe7362a);
         if ("badgeBlue".equals(role)) return new Color(0x0055ff);
         if ("badgeDark".equals(role)) return new Color(0x1a1a1a);
@@ -108,7 +101,7 @@ public final class AppStyle {
                                 : "surface".equals(role) ? SURFACE : BACKGROUND;
     }
 
-    private static JPanel roundedPanel(LayoutManager layout, boolean raised) {
+    private static JPanel framedPanel(LayoutManager layout) {
         JPanel panel =
                 new JPanel(layout) {
                     @Override
@@ -129,7 +122,7 @@ public final class AppStyle {
                     }
                 };
         panel.setOpaque(false);
-        panel.putClientProperty("surfaceRole", raised ? "high" : "surface");
+        panel.putClientProperty("surfaceRole", "surface");
         panel.setBorder(new EmptyBorder(20, 20, 24, 24));
         return panel;
     }
@@ -380,7 +373,7 @@ public final class AppStyle {
     }
 
     public static boolean isDark() {
-        return dark;
+        return false;
     }
 
     public static Container windowContent(JDialog window) {
@@ -392,24 +385,28 @@ public final class AppStyle {
         return textSize;
     }
 
-    public static void appearance(boolean useDark, int size) {
-        if (dark == useDark && textSize == size && windowStylingInstalled) {
+    /** Compatibility adapter: the retired theme flag is ignored. */
+    public static void appearance(boolean ignoredDark, int size) {
+        appearance(size);
+    }
+
+    public static void appearance(int size) {
+        if (textSize == size && windowStylingInstalled) {
             return;
         }
-        dark = useDark;
         textSize = size;
-        INK = dark ? new Color(0xf5f0e8) : new Color(0x1a1a1a);
-        MUTED = dark ? new Color(0xc9c4ba) : new Color(0x4a4a4a);
-        LINE = dark ? new Color(0xaaa397) : new Color(0x1a1a1a);
-        SOFT = dark ? new Color(0x393733) : new Color(0xe8e3da);
-        BACKGROUND = dark ? new Color(0x20201e) : new Color(0xf4ede2);
-        LOW = dark ? new Color(0x292825) : new Color(0xf2ede5);
-        LOWEST = dark ? new Color(0x242320) : new Color(0xfaf7f2);
-        SURFACE = dark ? new Color(0x302e2a) : Color.WHITE;
-        HIGH = dark ? new Color(0x45413a) : new Color(0xe8e3da);
-        ACCENT = dark ? new Color(0x9dbfff) : new Color(0x0055ff);
-        GOLD = dark ? new Color(0xffcc00) : new Color(0x995c00);
-        ERROR = dark ? new Color(0xff9589) : new Color(0xcc0000);
+        INK = new Color(0x1a1a1a);
+        MUTED = new Color(0x4a4a4a);
+        LINE = new Color(0x1a1a1a);
+        SOFT = new Color(0xe8e3da);
+        BACKGROUND = new Color(0xf4ede2);
+        LOW = new Color(0xf2ede5);
+        LOWEST = new Color(0xfaf7f2);
+        SURFACE = Color.WHITE;
+        HIGH = new Color(0xe8e3da);
+        ACCENT = new Color(0x0055ff);
+        GOLD = new Color(0x995c00);
+        ERROR = new Color(0xcc0000);
         defaults();
         if (!windowStylingInstalled) {
             windowStylingInstalled = true;
@@ -534,7 +531,6 @@ public final class AppStyle {
             String surfaceRole = (String) c.getClientProperty("surfaceRole");
             c.setBackground(surfaceColor(surfaceRole));
             if (c instanceof JTextComponent
-                    || c instanceof JTable
                     || c instanceof JList<?>
                     || c instanceof JComboBox<?>
                     || c instanceof JViewport && surfaceRole == null
@@ -551,26 +547,6 @@ public final class AppStyle {
             }
             if (c instanceof JEditorPane editor) {
                 editor.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
-            }
-            if (c instanceof JTable table) {
-                applyAppearance(table.getTableHeader());
-                table.setSelectionBackground(HIGH);
-                table.setSelectionForeground(INK);
-                table.setGridColor(LINE);
-                table.getTableHeader().setForeground(MUTED);
-                table.getTableHeader().setBackground(SURFACE);
-                for (int i = 0; i < table.getColumnCount(); i++) {
-                    if (table.getColumnModel().getColumn(i).getCellRenderer()
-                            instanceof Component renderer) {
-                        applyAppearance(renderer);
-                    }
-                }
-                if (table.getDefaultRenderer(Boolean.class) instanceof Component renderer) {
-                    applyAppearance(renderer);
-                }
-                if (table.getDefaultEditor(Boolean.class) instanceof DefaultCellEditor editor) {
-                    applyAppearance(editor.getComponent());
-                }
             }
             if (c instanceof JComboBox<?> combo) {
                 styleCombo(combo);

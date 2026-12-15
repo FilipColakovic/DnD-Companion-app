@@ -191,9 +191,7 @@ public final class SQLiteCharacterRepository implements CharacterRepository {
     @Override
     public Preferences preferences() throws SQLException {
         try (var connection = connect()) {
-            return new Preferences(
-                    Boolean.parseBoolean(readSetting(connection, "dark", "false")),
-                    Integer.parseInt(readSetting(connection, "textSize", "14")));
+            return new Preferences(Integer.parseInt(readSetting(connection, "textSize", "14")));
         }
     }
 
@@ -202,7 +200,6 @@ public final class SQLiteCharacterRepository implements CharacterRepository {
         try (var connection = connect()) {
             connection.setAutoCommit(false);
             try {
-                setting(connection, "dark", Boolean.toString(preferences.dark()));
                 setting(connection, "textSize", Integer.toString(preferences.textSize()));
                 connection.commit();
             } catch (SQLException error) {
@@ -258,8 +255,6 @@ public final class SQLiteCharacterRepository implements CharacterRepository {
                     CharacterState state = old.load();
                     UUID id = UUID.randomUUID();
                     insert(connection, id, state, old.isSaveLocked());
-                    if (readSetting(connection, "dark", "").isEmpty())
-                        setting(connection, "dark", Boolean.toString(state.play().dark()));
                     if (readSetting(connection, "textSize", "").isEmpty())
                         setting(connection, "textSize", Integer.toString(state.play().textSize()));
                     setting(connection, "legacy.imported", id.toString());
